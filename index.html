@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCI DSS Intern Walkthrough — Week 2 Risk Assessment (30 min)</title>
+<style>
+:root{--red:#EB001B;--navy:#1A1A2E;--blue:#1A3A5C;--gold:#FFCB05;--green:#16A34A;--purple:#7C3AED;--orange:#D97706;--light:#F4F6FB;--white:#fff;--gray:#6B7280;--border:#E5E7EB;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--light);color:#222;min-height:100vh;}
+.shell{display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--navy);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;position:sticky;top:0;}
+.brand{color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;}
+.brand-tag{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;}
+.top-right{display:flex;align-items:center;gap:10px;}
+.timer-badge{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.gloss-btn{background:var(--gold);color:var(--navy);font-size:11px;font-weight:800;padding:5px 13px;border-radius:20px;cursor:pointer;border:none;transition:.2s;}
+.gloss-btn:hover{background:#e6b800;}
+.top-prog{display:flex;align-items:center;gap:7px;}
+.top-prog-label{color:rgba(255,255,255,.55);font-size:11px;}
+.top-track{width:110px;height:6px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;}
+.top-fill{height:100%;background:var(--gold);border-radius:6px;transition:width .5s;}
+.top-pct{color:rgba(255,255,255,.85);font-size:12px;font-weight:700;}
+.steps-bar{background:var(--blue);padding:9px 24px;display:flex;gap:0;overflow-x:auto;flex-shrink:0;}
+.step-item{display:flex;align-items:center;gap:0;flex-shrink:0;}
+.step-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:rgba(255,255,255,.35);transition:.3s;}
+.step-dot.active{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.step-dot.done{background:var(--green);border-color:var(--green);color:#fff;}
+.step-label{font-size:11px;color:rgba(255,255,255,.4);margin:0 8px;font-weight:600;white-space:nowrap;transition:.3s;}
+.step-label.active{color:#fff;}.step-label.done{color:rgba(255,255,255,.65);}
+.step-sep{color:rgba(255,255,255,.2);font-size:12px;margin:0 2px;}
+.gloss-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.gloss-overlay.open{display:block;}
+.gloss-panel{position:fixed;top:0;right:-420px;width:400px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.gloss-panel.open{right:0;}
+.gloss-head{background:var(--navy);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;}
+.gloss-head h2{color:#fff;font-size:15px;font-weight:800;}
+.gloss-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.gloss-body{flex:1;overflow-y:auto;padding:16px;}
+.gloss-search{width:100%;padding:9px 14px;border:2px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:14px;font-family:inherit;}
+.gloss-search:focus{outline:none;border-color:var(--blue);}
+.gloss-item{border-bottom:1px solid var(--border);padding:12px 0;}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-abbr{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:3px;}
+.gloss-full{font-size:12px;font-weight:700;color:var(--red);margin-bottom:4px;}
+.gloss-def{font-size:12.5px;color:#555;line-height:1.6;}
+.gloss-example{font-size:11.5px;color:var(--gray);font-style:italic;margin-top:4px;}
+.abbr-term{border-bottom:2px dashed var(--gold);cursor:help;position:relative;color:var(--navy);font-weight:700;}
+.abbr-tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;padding:6px 10px;border-radius:7px;white-space:nowrap;z-index:50;font-weight:400;max-width:220px;white-space:normal;text-align:center;line-height:1.4;}
+.abbr-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--navy);}
+.abbr-term:hover .abbr-tip{display:block;}
+.main{flex:1;max-width:840px;margin:0 auto;padding:26px 18px;width:100%;}
+.screen{display:none;animation:fadeIn .3s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.mission-card{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden;margin-bottom:20px;}
+.mission-header{padding:18px 22px;border-bottom:2px solid var(--light);display:flex;align-items:center;gap:12px;}
+.mission-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.icon-red{background:#fee2e2;}.icon-blue{background:#dbeafe;}.icon-purple{background:#ede9fe;}.icon-green{background:#dcfce7;}.icon-orange{background:#ffedd5;}.icon-gold{background:#fef9c3;}
+.mission-meta{flex:1;}
+.mission-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-bottom:3px;}
+.mission-title{font-size:17px;font-weight:800;color:var(--navy);}
+.mission-time{font-size:11px;color:var(--gray);margin-top:2px;}
+.mission-body{padding:22px;}
+.dialogue{display:flex;gap:12px;background:#F8FAFC;border-radius:12px;padding:14px 16px;margin-bottom:18px;border-left:4px solid var(--blue);}
+.avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.av-sarah{background:var(--blue);}
+.av-you{background:#dcfce7;}
+.dialogue-bubble{flex:1;}
+.dialogue-name{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.dialogue-text{font-size:13.5px;color:#444;line-height:1.75;}
+.dialogue-text strong{color:var(--navy);}
+.concept{background:var(--light);border-radius:12px;padding:16px 18px;margin-bottom:18px;}
+.concept-title{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+.concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:540px){.concept-grid{grid-template-columns:1fr;}}
+.concept-item{background:#fff;border-radius:10px;padding:13px;border:2px solid var(--border);}
+.ci-icon{font-size:18px;margin-bottom:5px;}
+.ci-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.ci-text{font-size:12px;color:var(--gray);line-height:1.55;}
+.fact-box{background:#fffbeb;border:2px solid #fde68a;border-radius:10px;padding:13px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;}
+.fact-icon{font-size:20px;flex-shrink:0;}
+.fact-text{font-size:13px;color:#78350f;line-height:1.6;}
+.fact-text strong{color:#92400e;}
+.activity-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.activity-label{display:inline-flex;align-items:center;gap:5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:4px 11px;border-radius:20px;letter-spacing:.5px;}
+.activity-num{font-size:12px;color:var(--gray);font-weight:600;}
+.activity-prompt{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:6px;}
+.activity-sub{font-size:13px;color:var(--gray);margin-bottom:14px;line-height:1.5;}
+.feedback{border-radius:10px;padding:13px 15px;font-size:13px;line-height:1.65;display:none;margin:10px 0;}
+.feedback.show{display:block;}
+.feedback.good{background:#dcfce7;border-left:4px solid var(--green);color:#14532d;}
+.feedback.bad{background:#fee2e2;border-left:4px solid #ef4444;color:#991b1b;}
+.feedback.info{background:#fffbeb;border-left:4px solid var(--orange);color:#78350f;}
+.btn{padding:10px 24px;border-radius:9px;border:none;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--red);color:#fff;}.btn-primary:hover{background:#c50017;}
+.btn-navy{background:var(--navy);color:#fff;}.btn-navy:hover{background:#2d2d4a;}
+.btn-ghost{background:#fff;border:2px solid var(--border);color:var(--navy);}.btn-ghost:hover{background:var(--light);}
+.btn-success{background:var(--green);color:#fff;}.btn-success:hover{background:#14803a;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.divider{height:2px;background:var(--light);margin:18px 0;}
+.q-card{background:#fff;border:2px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;}
+.q-num{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;}
+.q-text{font-size:15px;font-weight:700;color:var(--navy);line-height:1.5;margin-bottom:16px;}
+.options{display:grid;gap:8px;}
+.opt{padding:11px 16px;border-radius:9px;border:2px solid var(--border);background:#fafafa;cursor:pointer;font-size:13px;font-weight:500;color:#444;transition:.15s;display:flex;align-items:center;gap:10px;}
+.opt:hover:not(.opt-correct):not(.opt-wrong){border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.opt-letter{width:24px;height:24px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.opt.opt-correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.opt.opt-correct .opt-letter{background:var(--green);color:#fff;}
+.opt.opt-wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;}
+.opt.opt-wrong .opt-letter{background:#ef4444;color:#fff;}
+.chip-bank{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#f8fafc;border-radius:10px;min-height:56px;margin-bottom:10px;border:2px dashed var(--border);}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:grab;user-select:none;transition:.15s;border:2px solid transparent;}
+.chip:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.1);}
+.chip.dragging{opacity:.3;}
+.chip.chip-correct{cursor:default!important;border-color:var(--green)!important;background:#dcfce7!important;color:#14532d!important;}
+.chip.chip-wrong{animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.drop-zones{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+@media(max-width:700px){.drop-zones{grid-template-columns:1fr 1fr;}}
+.drop-zone{min-height:110px;border-radius:12px;padding:10px;border:2px dashed;}
+.dz-enc{background:#F0F7FB;border-color:#AECCE8;}
+.dz-api{background:#F5F0FB;border-color:#C8AEE8;}
+.dz-tok{background:#FBF4F0;border-color:#E8C0AE;}
+.dz-key{background:#FEF9E7;border-color:#F5DE73;}
+.dz-enc.dz-over{background:#dbeafe;border-color:var(--blue);}
+.dz-api.dz-over{background:#ede9fe;border-color:var(--purple);}
+.dz-tok.dz-over{background:#ffedd5;border-color:var(--orange);}
+.dz-key.dz-over{background:#fef9c3;border-color:#ca8a04;}
+.dz-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;text-align:center;}
+.dz-enc .dz-title{color:var(--blue);}
+.dz-api .dz-title{color:var(--purple);}
+.dz-tok .dz-title{color:var(--orange);}
+.dz-key .dz-title{color:#854d0e;}
+.dz-items{display:flex;flex-wrap:wrap;gap:5px;min-height:30px;justify-content:center;}
+.match-grid{display:grid;gap:10px;margin-bottom:12px;}
+.match-row{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:start;}
+@media(max-width:480px){.match-row{grid-template-columns:1fr;}}
+.match-left{background:#fff;border:2px solid var(--border);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:700;color:var(--navy);}
+.match-options{display:flex;flex-wrap:wrap;gap:7px;}
+.match-opt{padding:7px 13px;border-radius:8px;border:2px solid var(--border);background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;color:#555;}
+.match-opt:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.match-opt.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.match-opt.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.scenario{background:#fffbeb;border:2px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.scenario-tag{font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.scenario-text{font-size:13.5px;color:#333;font-weight:600;line-height:1.55;}
+.role-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+@media(max-width:460px){.role-opts{grid-template-columns:1fr;}}
+.role-btn{padding:10px 13px;border-radius:9px;border:2px solid var(--border);background:#fff;font-size:12.5px;font-weight:600;color:#444;cursor:pointer;transition:.2s;text-align:left;}
+.role-btn:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.role-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.role-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.tf-question{background:#fff;border:2px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:10px;}
+.tf-text{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px;line-height:1.5;}
+.tf-btns{display:flex;gap:10px;}
+.tf-btn{flex:1;padding:10px;border-radius:9px;border:2px solid var(--border);background:#fafafa;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;}
+.tf-btn:hover{border-color:var(--blue);background:#eff6ff;}
+.tf-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.tf-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.welcome-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);border-radius:18px;padding:40px 36px;text-align:center;color:#fff;margin-bottom:20px;}
+.welcome-hero .em{font-size:54px;margin-bottom:10px;}
+.welcome-hero h1{font-size:26px;font-weight:900;margin-bottom:8px;}
+.welcome-hero h1 span{color:var(--gold);}
+.welcome-hero p{font-size:14px;color:rgba(255,255,255,.8);max-width:500px;margin:0 auto 22px;line-height:1.7;}
+.w-stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+.w-stat{background:rgba(255,255,255,.1);border-radius:9px;padding:10px 18px;text-align:center;}
+.w-stat .num{font-size:22px;font-weight:900;color:var(--gold);}
+.w-stat .lbl{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px;}
+.complete-wrap{text-align:center;padding:30px 16px;}
+.badge-circle{width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#f59e0b);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 8px 28px rgba(245,158,11,.3);}
+.badge-icon{font-size:40px;}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px;margin:0 auto 22px;}
+.score-item{background:#fff;border-radius:10px;padding:14px;border:2px solid var(--border);}
+.score-num{font-size:26px;font-weight:900;color:var(--navy);}
+.score-lbl{font-size:11px;color:var(--gray);font-weight:600;margin-top:2px;}
+.summary-list{background:#fff;border-radius:12px;padding:18px 22px;max-width:560px;margin:0 auto 22px;text-align:left;border:2px solid var(--border);}
+.summary-list h3{font-size:13px;font-weight:800;color:var(--navy);margin-bottom:12px;}
+.sum-row{display:flex;gap:9px;margin-bottom:9px;font-size:13px;color:#444;line-height:1.55;align-items:flex-start;}
+.sum-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+.side-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.side-overlay.open{display:block;}
+.side-panel{position:fixed;top:0;right:-110%;width:460px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.side-panel.open{right:0;}
+.side-head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e5e7eb;}
+.side-head h2{font-size:15px;font-weight:800;color:#fff;}
+.side-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.side-body{flex:1;overflow-y:auto;padding:16px;}
+.hw-dtab{flex:1;padding:10px 4px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;border:none;background:transparent;color:#92400e;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s;white-space:nowrap;}
+.hw-dtab.active{color:#D97706;border-bottom-color:#D97706;background:rgba(217,119,6,.07);}
+.hw-dtab:hover:not(.active){background:rgba(217,119,6,.05);color:#D97706;}
+.skip-btn{margin-left:auto;padding:5px 14px;border-radius:20px;border:2px solid #d1d5db;background:#f3f4f6;color:#6b7280;font-size:11px;font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap;display:flex;align-items:center;gap:5px;}
+.skip-btn:hover{background:#fee2e2;border-color:var(--red);color:var(--red);}
+.top-btn{font-size:11px;font-weight:800;padding:5px 11px;border-radius:20px;cursor:pointer;border:none;transition:.2s;white-space:nowrap;}
+.btn-gold{background:var(--gold);color:var(--navy);}.btn-gold:hover{background:#e6b800;}
+.btn-purple{background:#7C3AED;color:#fff;}.btn-purple:hover{background:#6d28d9;}
+.btn-orange{background:#D97706;color:#fff;}.btn-orange:hover{background:#b45309;}
+.risk-item{display:flex;gap:8px;padding:10px 12px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:6px;align-items:flex-start;}
+.risk-id{font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;flex-shrink:0;min-width:32px;text-align:center;}
+.risk-id.high{background:#fee2e2;color:#991b1b;}
+.risk-id.med{background:#fef9c3;color:#854d0e;}
+.risk-name{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.risk-desc{font-size:11.5px;color:#6b7280;line-height:1.55;}
+.risk-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:10px;}
+.risk-meta span{padding:2px 7px;border-radius:8px;background:#f3f4f6;color:#374151;font-weight:600;}
+.sev-high{background:#ef4444;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;}
+.sev-med{background:#f59e0b;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;}
+.sev-low{background:#10b981;color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;}
+.risk-matrix{display:grid;grid-template-columns:60px repeat(3,1fr);gap:4px;margin:14px 0;}
+.rm-cell{padding:10px;text-align:center;font-size:11px;font-weight:700;border-radius:6px;}
+.rm-header{background:#e5e7eb;color:#374151;}
+.rm-label{background:#f3f4f6;color:#374151;display:flex;align-items:center;justify-content:center;}
+.rm-low{background:#dcfce7;color:#14532d;}
+.rm-medium{background:#fef9c3;color:#854d0e;}
+.rm-high{background:#fee2e2;color:#991b1b;}
+.rm-critical{background:#ef4444;color:#fff;}
+.lik-imp-picker{display:flex;gap:14px;justify-content:center;margin:14px 0;flex-wrap:wrap;}
+.lip-group{background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px;min-width:140px;}
+.lip-label{font-size:10px;font-weight:800;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;text-align:center;}
+.lip-btns{display:flex;flex-direction:column;gap:5px;}
+.lip-btn{padding:7px 12px;border-radius:7px;border:2px solid var(--border);background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;}
+.lip-btn:hover{border-color:var(--blue);background:#eff6ff;}
+.lip-btn.selected{border-color:var(--blue);background:#dbeafe;color:var(--blue);}
+.risk-result{background:#f8fafc;border:2px solid var(--border);border-radius:10px;padding:14px;text-align:center;margin:10px 0;min-height:60px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--gray);}
+.gap-card{background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+.gap-area{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.gap-area-icon{font-size:22px;}
+.gap-area-title{font-size:14px;font-weight:800;color:var(--navy);}
+.gap-area-req{font-size:10px;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-weight:700;margin-left:auto;}
+.gap-state{background:#fef9c3;border-left:4px solid #f59e0b;padding:8px 11px;border-radius:7px;font-size:12px;color:#78350f;margin-bottom:6px;line-height:1.5;}
+.gap-gap{background:#fee2e2;border-left:4px solid #ef4444;padding:8px 11px;border-radius:7px;font-size:12px;color:#991b1b;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- GLOSSARY OVERLAY -->
+<div class="gloss-overlay" id="glossOverlay" onclick="closeGloss()"></div>
+<div class="gloss-panel" id="glossPanel">
+  <div class="gloss-head">
+    <h2>📖 Abbreviations &amp; Glossary</h2>
+    <button class="gloss-close" onclick="closeGloss()">✕</button>
+  </div>
+  <div class="gloss-body">
+    <input class="gloss-search" placeholder="Search abbreviations..." oninput="filterGloss(this.value)" id="glossSearch">
+    <div id="glossList"></div>
+  </div>
+</div>
+
+<!-- RISK REGISTER PANEL -->
+<div class="side-overlay" id="riskOverlay" onclick="closeRiskPanel()"></div>
+<div class="side-panel" id="riskPanel">
+  <div class="side-head" style="background:#7C3AED;">
+    <h2>⚠️ Risk Register (R1–R5)</h2>
+    <button class="side-close" onclick="closeRiskPanel()">✕</button>
+  </div>
+  <div class="side-body" id="riskPanelBody"></div>
+</div>
+
+<!-- HOMEWORK PANEL -->
+<div class="side-overlay" id="hwOverlay" onclick="closeHwPanel()"></div>
+<div class="side-panel" id="hwPanel">
+  <div class="side-head" style="background:#D97706;">
+    <h2>📝 Week 2 Homework Guide</h2>
+    <button class="side-close" onclick="closeHwPanel()">✕</button>
+  </div>
+  <div class="side-body" style="padding:0;display:flex;flex-direction:column;">
+    <div style="display:flex;border-bottom:2px solid #fed7aa;background:#fff7ed;flex-shrink:0;">
+      <button class="hw-dtab active" id="htab1" onclick="showHwTab('hw1',this)">🔍 Gap Analysis</button>
+      <button class="hw-dtab" id="htab2" onclick="showHwTab('hw2',this)">⚠️ Risk Register</button>
+      <button class="hw-dtab" id="htab3" onclick="showHwTab('hw3',this)">📋 Policy Review</button>
+      <button class="hw-dtab" id="htab4" onclick="showHwTab('hw4',this)">🛠️ Remediation</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;flex:1;" id="hwPanelContent"></div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">🔐 PCI DSS Intern Walkthrough <span class="brand-tag">WEEK 2 · RISK</span></div>
+  <div class="top-right">
+    <button class="top-btn btn-purple" onclick="openRiskPanel()">⚠️ Risk Register</button>
+    <button class="top-btn btn-orange" onclick="openHwPanel()">📝 Homework</button>
+    <button class="top-btn btn-gold" onclick="openGloss()">📖 Glossary</button>
+    <div class="timer-badge">⏱ <span id="timerDisplay">0:00</span></div>
+    <div class="top-prog">
+      <span class="top-prog-label">Progress</span>
+      <div class="top-track"><div class="top-fill" id="topFill" style="width:0%"></div></div>
+      <span class="top-pct" id="topPct">0%</span>
+    </div>
+  </div>
+</div>
+
+<!-- STEPS BAR -->
+<div class="steps-bar">
+  <div class="step-item"><div class="step-dot active" id="sd0">1</div><div class="step-label active" id="sl0">Intro</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd1">2</div><div class="step-label" id="sl1">Gap Analysis</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd2">3</div><div class="step-label" id="sl2">Risk Rating</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd3">4</div><div class="step-label" id="sl3">Encryption</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd4">5</div><div class="step-label" id="sl4">API Security</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd5">6</div><div class="step-label" id="sl5">Tokenization</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd6">7</div><div class="step-label" id="sl6">Quiz</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd7">8</div><div class="step-label" id="sl7">Remediation</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd8">🏆</div><div class="step-label" id="sl8">Done</div></div>
+</div>
+
+<div class="main">
+
+<!-- SCREEN 0: WELCOME -->
+<div class="screen active" id="screen0">
+  <div class="welcome-hero">
+    <div class="em">🎯</div>
+    <h1>Week 2 — <span>Mastercard Risk Assessment</span></h1>
+    <p>Welcome back! Week 1 taught you the rulebook. This week, you're on the audit team. Sarah is handing you a real PCI DSS v4.0 gap analysis across Mastercard's CDE — encryption, API security, tokenization, and key management. Your job: find the gaps, rate the risks, fix the problems.</p>
+    <div class="w-stats">
+      <div class="w-stat"><div class="num">6</div><div class="lbl">Missions</div></div>
+      <div class="w-stat"><div class="num">~30</div><div class="lbl">Minutes</div></div>
+      <div class="w-stat"><div class="num">5</div><div class="lbl">Risks</div></div>
+      <div class="w-stat"><div class="num">15+</div><div class="lbl">New Terms</div></div>
+    </div>
+    <button class="btn btn-primary" style="font-size:15px;padding:13px 34px;" onclick="goScreen(1)">Start Risk Assessment →</button>
+  </div>
+</div>
+
+<!-- SCREEN 1: GAP ANALYSIS -->
+<div class="screen" id="screen1">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-red">🔍</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 1 of 6 · ~5 min</div>
+        <div class="mission-title">Gap Analysis — Find the Problems</div>
+        <div class="mission-time">Encryption · API Security · Tokenization · Key Management</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah — Your Manager</div><div class="dialogue-text">"Welcome back! This week we're auditing the <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span> against <span class="abbr-term">PCI DSS<span class="abbr-tip">Payment Card Industry Data Security Standard v4.0.</span></span> v4.0. A <strong>gap analysis</strong> compares what we <em>do</em> today against what the standard <em>requires</em> — every difference is a gap. We'll focus on four control areas where real issues surfaced this quarter."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📖 The 4 Control Areas in Focus</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title">Encryption of Cardholder Data</div><div class="ci-text">Per <span class="abbr-term">PCI DSS<span class="abbr-tip">PCI DSS v4.0.</span></span> <strong>3.4, 3.5, 4.2</strong> — all stored <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number.</span></span> must be protected with strong cryptography (AES-256) and transmitted using TLS 1.2+. Plaintext PAN anywhere is an instant violation.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔌</div><div class="ci-title">API Security</div><div class="ci-text">Per <strong>1.2, 6.2, 8.3</strong> — APIs touching CHD need strong authentication (not just API keys), mutual TLS, and short-lived tokens. Bearer tokens alone can be replayed if leaked.</div></div>
+          <div class="concept-item"><div class="ci-icon">🪙</div><div class="ci-title">Tokenization</div><div class="ci-text">Per <strong>3.3, 3.4</strong> — swap real <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number.</span></span>s for tokens everywhere downstream. Legacy batch/reporting jobs that still reference full PAN are a direct gap.</div></div>
+          <div class="concept-item"><div class="ci-icon">🗝️</div><div class="ci-title">Key Management</div><div class="ci-text">Per <strong>3.5, 3.6, 3.7</strong> — all CHD-protecting keys belong in an <span class="abbr-term">HSM<span class="abbr-tip">Hardware Security Module — tamper-resistant key storage.</span></span>, with documented rotation, dual control, and split knowledge. Software key vaults aren't enough.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">🔎 Real Gaps Found at Mastercard This Quarter</div>
+        <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔐</div><div class="gap-area-title">Encryption of Cardholder Data</div><div class="gap-area-req">Req 3.4, 3.5, 4.2</div></div><div class="gap-state"><strong>Current state:</strong> PAN encrypted in transit (TLS 1.2+), but some legacy DBs still use weak ciphers (3DES) and plaintext PAN appears in batch log files.</div><div class="gap-gap"><strong>Gap:</strong> CHD at rest is not consistently protected with strong cryptography — and plaintext PAN in logs is a direct PCI violation.</div></div>
+        <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔌</div><div class="gap-area-title">API Security</div><div class="gap-area-req">Req 1.2, 6.2, 8.3</div></div><div class="gap-state"><strong>Current state:</strong> APIs use TLS 1.2 with server-side certs only; auth via API keys and OAuth2 bearer tokens; some CDE microservices accept traffic from any internal service.</div><div class="gap-gap"><strong>Gap:</strong> No mutual TLS; shared API keys can be replayed if leaked; weak authentication for systems touching cardholder data.</div></div>
+        <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🪙</div><div class="gap-area-title">Tokenization</div><div class="gap-area-req">Req 3.3, 3.4</div></div><div class="gap-state"><strong>Current state:</strong> Primary transaction flows use a central tokenization vault; legacy reporting and reconciliation jobs still reference full PAN.</div><div class="gap-gap"><strong>Gap:</strong> Tokenization coverage is incomplete; token-to-PAN mapping not fully tracked in legacy batch systems.</div></div>
+        <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🗝️</div><div class="gap-area-title">Key Management</div><div class="gap-area-req">Req 3.5, 3.6, 3.7</div></div><div class="gap-state"><strong>Current state:</strong> Keys split between a FIPS 140-2 Level 3 HSM (core) and software vaults (legacy/analytics); no documented rotation schedule for non-HSM keys.</div><div class="gap-gap"><strong>Gap:</strong> Not all keys live in an HSM; no enforced rotation; dual control and split knowledge undocumented for some custodians.</div></div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Audit tip:</strong> Every gap you document becomes a <em>finding</em>. Findings drive the risk register, and the risk register drives the remediation plan. Missing a gap means missing a risk — which is how breaches happen.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 1a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Sort each observed gap into the correct control area</div>
+      <div class="activity-sub">Drag each chip into the matching control area. Chips lock green when correct.</div>
+      <div class="chip-bank" id="gapBank"></div>
+      <div class="drop-zones">
+        <div class="drop-zone dz-enc" ondragover="event.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropGap(event,'enc')" id="dz-enc"><div class="dz-title">🔐 Encryption</div><div class="dz-items" id="di-enc"></div></div>
+        <div class="drop-zone dz-api" ondragover="event.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropGap(event,'api')" id="dz-api"><div class="dz-title">🔌 API Security</div><div class="dz-items" id="di-api"></div></div>
+        <div class="drop-zone dz-tok" ondragover="event.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropGap(event,'tok')" id="dz-tok"><div class="dz-title">🪙 Tokenization</div><div class="dz-items" id="di-tok"></div></div>
+        <div class="drop-zone dz-key" ondragover="event.preventDefault();this.classList.add('dz-over')" ondragleave="this.classList.remove('dz-over')" ondrop="dropGap(event,'key')" id="dz-key"><div class="dz-title">🗝️ Key Mgmt</div><div class="dz-items" id="di-key"></div></div>
+      </div>
+      <div class="feedback" id="gapFb"></div>
+
+      <div id="gap1b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 1b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">True or False — PCI DSS v4.0 gap rules</div>
+        <div class="activity-sub">Click True or False. A short explanation appears after each.</div>
+        <div id="gapTfContainer"></div>
+        <div class="feedback" id="gapTfFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s1next" style="display:none" onclick="goScreen(2)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: RISK RATING -->
+<div class="screen" id="screen2">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-purple">📊</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 2 of 6 · ~5 min</div>
+        <div class="mission-title">Rate the Risk — Likelihood × Impact</div>
+        <div class="mission-time">Turning gaps into scored, prioritizable risks</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Nice gap work. Now, not every gap is equally dangerous. A plaintext PAN in a production log is catastrophic; a missing comment in a policy is annoying. We rate risk as <strong>Likelihood × Impact</strong> — that gives us a rating (Low / Medium / High) and tells the remediation team what to fix <em>first</em>."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📖 Core Concept — The Risk Equation</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">📈</div><div class="ci-title">Likelihood</div><div class="ci-text">How probable is the event? Based on threat activity, control strength, and exposure. Low = rare, High = happens often or expected soon.</div></div>
+          <div class="concept-item"><div class="ci-icon">💥</div><div class="ci-title">Impact</div><div class="ci-text">If it happens, how bad? Financial loss, regulatory fines, brand damage, customer harm. A PAN breach = High impact no matter what.</div></div>
+          <div class="concept-item"><div class="ci-icon">🧮</div><div class="ci-title">Rating</div><div class="ci-text">Combine them on a matrix. High × High = High. Medium × Medium = Medium. High × Low or Low × High = Medium.</div></div>
+          <div class="concept-item"><div class="ci-icon">👤</div><div class="ci-title">Owner &amp; Status</div><div class="ci-text">Every risk needs a named owner (e.g. Key Management Lead). Status tracks lifecycle — <strong>Open</strong>, <strong>In Progress</strong>, <strong>Accepted</strong>, <strong>Closed</strong>.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">🎯 Risk Matrix — Likelihood × Impact</div>
+        <div class="risk-matrix">
+          <div class="rm-cell rm-header"></div>
+          <div class="rm-cell rm-header">Low Impact</div>
+          <div class="rm-cell rm-header">Med Impact</div>
+          <div class="rm-cell rm-header">High Impact</div>
+          <div class="rm-cell rm-label">High<br>Likelihood</div>
+          <div class="rm-cell rm-medium">Medium</div>
+          <div class="rm-cell rm-high">High</div>
+          <div class="rm-cell rm-critical">High</div>
+          <div class="rm-cell rm-label">Med<br>Likelihood</div>
+          <div class="rm-cell rm-low">Low</div>
+          <div class="rm-cell rm-medium">Medium</div>
+          <div class="rm-cell rm-high">High</div>
+          <div class="rm-cell rm-label">Low<br>Likelihood</div>
+          <div class="rm-cell rm-low">Low</div>
+          <div class="rm-cell rm-low">Low</div>
+          <div class="rm-cell rm-medium">Medium</div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">⚡</div><div class="fact-text"><strong>Real-world tip:</strong> PCI QSAs want to see risks with Likelihood, Impact, Rating, Owner, and Status in your Risk Register. Missing any of these columns weakens your <span class="abbr-term">ROC<span class="abbr-tip">Report on Compliance.</span></span> evidence.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 2a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Rate each risk — pick Likelihood and Impact, then submit</div>
+      <div class="activity-sub">For each risk, choose the likelihood and impact, then hit Submit to see the rating.</div>
+      <div id="riskRaterContainer"></div>
+      <div class="feedback" id="raterFb"></div>
+
+      <div id="risk2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 2b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match each risk to its owner</div>
+        <div class="activity-sub">Which team lead should own each risk?</div>
+        <div id="riskOwnerContainer"></div>
+        <div class="feedback" id="ownerFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s2next" style="display:none" onclick="goScreen(3)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: ENCRYPTION & KEY MGMT -->
+<div class="screen" id="screen3">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-blue">🔐</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 3 of 6 · ~5 min</div>
+        <div class="mission-title">Encryption &amp; Key Management — Lock It Down</div>
+        <div class="mission-time">AES-256 · TDE · HSM · FIPS 140-2 · Rotation</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Encryption is worthless if the <em>keys</em> aren't protected. R1 and R4 from our register are both cryptography issues: weak ciphers at rest, plaintext PAN in logs, keys outside the <span class="abbr-term">HSM<span class="abbr-tip">Hardware Security Module — tamper-resistant hardware that stores and uses keys.</span></span>, no rotation. This mission teaches how we close those gaps."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📖 Strong Crypto — The Building Blocks</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔐</div><div class="ci-title"><span class="abbr-term">AES-256<span class="abbr-tip">Advanced Encryption Standard, 256-bit key — the PCI DSS-approved symmetric cipher for stored CHD.</span></span></div><div class="ci-text">The gold-standard symmetric cipher required by PCI DSS for stored CHD. 3DES and DES are deprecated and count as weak crypto — an automatic audit failure.</div></div>
+          <div class="concept-item"><div class="ci-icon">💾</div><div class="ci-title"><span class="abbr-term">TDE<span class="abbr-tip">Transparent Data Encryption — encrypts an entire database at rest without application changes.</span></span> — Transparent Data Encryption</div><div class="ci-text">Encrypts an entire database at rest with minimal app changes. PAN columns and the whole datafile are protected, so a stolen disk or backup is useless.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏛️</div><div class="ci-title"><span class="abbr-term">HSM<span class="abbr-tip">Hardware Security Module — tamper-resistant device that generates and stores keys. Keys never leave in plaintext.</span></span> — Hardware Security Module</div><div class="ci-text">A tamper-resistant device that generates, stores, and uses keys. Keys never leave the HSM in plaintext. Required for CHD keys per PCI DSS 3.7.</div></div>
+          <div class="concept-item"><div class="ci-icon">📜</div><div class="ci-title"><span class="abbr-term">FIPS 140-2 Level 3<span class="abbr-tip">US federal standard for cryptographic modules. Level 3 requires physical tamper resistance and identity-based authentication.</span></span></div><div class="ci-text">US federal standard for crypto modules. Level 3 = tamper-resistant hardware with identity-based auth. Mastercard's core HSMs must meet this bar.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">🔄 Key Lifecycle &amp; Rotation</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🎲</div><div class="ci-title">Generation</div><div class="ci-text">Keys created inside the HSM using a cryptographically secure RNG. Never generated on a general-purpose OS.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔁</div><div class="ci-title">Rotation</div><div class="ci-text">Data encryption keys: rotate every <strong>12 months</strong>. RSA 2048+ signing keys: up to <strong>3 years</strong>. Older keys retire — re-encrypt data with the new key.</div></div>
+          <div class="concept-item"><div class="ci-icon">👥</div><div class="ci-title">Dual Control &amp; Split Knowledge</div><div class="ci-text">No single custodian ever holds a full key. Two people hold two halves — both must act together to use the key. Required by <strong>Req 3.6.6</strong>.</div></div>
+          <div class="concept-item"><div class="ci-icon">🗑️</div><div class="ci-title">Retirement / Destruction</div><div class="ci-text">Old keys retired securely via HSM-controlled destruction. Never stored on a laptop or email — the key-destruction ceremony is logged and witnessed.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Audit gotcha:</strong> Even if encryption is strong, the gap "plaintext PAN in batch log files" alone can fail a ROC. Encryption is only as strong as the <em>weakest</em> place CHD appears.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 3a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Order the 4 steps of a safe key lifecycle</div>
+      <div class="activity-sub">Click the stages in the correct order from generation to retirement.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;" id="keyStages">
+        <div class="match-opt" id="ks-rotate" onclick="addKeyStage('rotate','🔁 Rotation')">🔁 Rotation</div>
+        <div class="match-opt" id="ks-destroy" onclick="addKeyStage('destroy','🗑️ Destruction')">🗑️ Destruction</div>
+        <div class="match-opt" id="ks-generate" onclick="addKeyStage('generate','🎲 Generation')">🎲 Generation</div>
+        <div class="match-opt" id="ks-use" onclick="addKeyStage('use','🔐 Use (Dual Control)')">🔐 Use (Dual Control)</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;min-height:44px;background:#f8fafc;border-radius:10px;padding:10px;margin-bottom:10px;border:2px dashed var(--border);" id="keyPath"><span style="color:#aaa;font-size:13px;">Click the stages above in order...</span></div>
+      <div class="feedback" id="keyFb"></div>
+      <div class="btn-row"><button class="btn btn-ghost" onclick="resetKeyStages()">↺ Reset</button><button class="btn btn-success" id="keyNext" style="display:none" onclick="showCrypto3b()">Next Activity →</button></div>
+
+      <div id="crypto3b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 3b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match each crypto term to its meaning</div>
+        <div class="activity-sub">Click the correct definition for each term.</div>
+        <div id="cryptoMatchContainer"></div>
+        <div class="feedback" id="cryptoMatchFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s3next" style="display:none" onclick="goScreen(4)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: API SECURITY -->
+<div class="screen" id="screen4">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-purple">🔌</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 4 of 6 · ~5 min</div>
+        <div class="mission-title">API Security — Close the Internal Gaps</div>
+        <div class="mission-time">mTLS · OAuth2 · Short-Lived Tokens · Rate Limiting · Request Signing</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"APIs are where modern breaches happen. R2 flagged that some <span class="abbr-term">CDE<span class="abbr-tip">Cardholder Data Environment.</span></span> microservices accept traffic from <em>any</em> internal service — that's lateral-movement gold for an attacker. We need <span class="abbr-term">mTLS<span class="abbr-tip">Mutual TLS — both client and server authenticate with certificates.</span></span>, short-lived tokens, and request signing for every CDE API."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📖 API Security Controls for the CDE</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🤝</div><div class="ci-title"><span class="abbr-term">mTLS<span class="abbr-tip">Mutual TLS — both sides present and verify certificates. Stops unauthorized callers at the TLS handshake.</span></span> — Mutual TLS</div><div class="ci-text">Both client and server present certificates. Unlike regular TLS (server cert only), mTLS blocks unauthorized callers at the handshake — before any request body is seen.</div></div>
+          <div class="concept-item"><div class="ci-icon">🎟️</div><div class="ci-title"><span class="abbr-term">OAuth2<span class="abbr-tip">OAuth 2.0 — the industry-standard authorization framework. Pairs with short-lived bearer tokens.</span></span> + Short-Lived Tokens</div><div class="ci-text">Bearer tokens ≤ 15 minutes. If leaked, they expire before an attacker can use them meaningfully. Refresh tokens rotate on every use.</div></div>
+          <div class="concept-item"><div class="ci-icon">✍️</div><div class="ci-title">Request Signing</div><div class="ci-text">Each API request carries an HMAC signature over its body and headers. A replayed or tampered request fails signature check and is dropped.</div></div>
+          <div class="concept-item"><div class="ci-icon">🚦</div><div class="ci-title">Rate Limiting</div><div class="ci-text">Caps requests per caller per minute. Stops credential-stuffing, brute force, and enumeration attacks dead.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏗️</div><div class="ci-title"><span class="abbr-term">PKI<span class="abbr-tip">Public Key Infrastructure — the certificate issuance and lifecycle system that underpins mTLS.</span></span> — Public Key Infrastructure</div><div class="ci-text">The internal cert authority issuing and rotating mTLS certs. Lets you rotate thousands of certs automatically and revoke any compromised cert instantly.</div></div>
+          <div class="concept-item"><div class="ci-icon">🧱</div><div class="ci-title">Microsegmentation</div><div class="ci-text">Per <strong>PCI 1.2.1</strong> — explicit allowlists between services. Not "any CDE service can talk to any other" — only declared paths are permitted.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">🔍</div><div class="fact-text"><strong>Breach origin:</strong> The 2019 Capital One breach happened via a misconfigured API. A shared API key and weak internal authentication are all an attacker needs — mTLS + short-lived tokens would have stopped it cold.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 4a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Which API control fixes this threat?</div>
+      <div class="activity-sub">Read each scenario and pick the right control. Each scenario unlocks the next.</div>
+      <div id="apiContainer"></div>
+      <div class="feedback" id="apiAllFb"></div>
+
+      <div id="api4b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 4b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match the abbreviation to its definition</div>
+        <div class="activity-sub">Click the correct definition for each API security term.</div>
+        <div id="apiMatchContainer"></div>
+        <div class="feedback" id="apiMatchFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s4next" style="display:none" onclick="goScreen(5)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: TOKENIZATION -->
+<div class="screen" id="screen5">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-orange">🪙</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 5 of 6 · ~5 min</div>
+        <div class="mission-title">Tokenization Coverage &amp; Segmentation</div>
+        <div class="mission-time">Token Vault · PAN Mapping · Microsegmentation</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"R3 is the sneaky one. Our main flow uses tokens, but legacy batch and reconciliation jobs still reference real <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number.</span></span>s. Tokenization is only useful if <strong>every</strong> downstream system uses tokens — one laggard re-exposes all of it. Paired with R5, we also need tighter segmentation between CDE and corporate."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📖 Tokenization — How It Works</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔄</div><div class="ci-title">Token Vault</div><div class="ci-text">A secure store that maps real <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number.</span></span> ↔ surrogate token. Downstream systems only ever see the token — the real PAN never leaves the vault.</div></div>
+          <div class="concept-item"><div class="ci-icon">🎫</div><div class="ci-title">Format-Preserving Tokens</div><div class="ci-text">Tokens look like a PAN (16 digits, valid Luhn) so legacy systems can accept them. But they're useless to a thief — no cash value.</div></div>
+          <div class="concept-item"><div class="ci-icon">📋</div><div class="ci-title">Token-to-PAN Mapping</div><div class="ci-text">The vault keeps the only mapping. Must be logged, audited, and reconciled monthly so nothing goes missing.</div></div>
+          <div class="concept-item"><div class="ci-icon">🧱</div><div class="ci-title">Microsegmentation</div><div class="ci-text">Per <strong>PCI 1.2</strong> — explicit firewall rules between CDE and corporate. East-west segmentation removes shared services that bridge zones.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Real example:</strong> Tokenization only cuts PCI scope if the downstream system <em>cannot</em> de-tokenize. If your reporting tool can call the vault and get real PANs, that tool is still in scope.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 5a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Is the data "In Scope" or "Out of Scope" after tokenization?</div>
+      <div class="activity-sub">Decide whether each system is still in scope after tokens are applied.</div>
+      <div id="tokContainer"></div>
+      <div class="feedback" id="tokAllFb"></div>
+
+      <div id="tok5b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 5b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Policy review — is this policy compliant?</div>
+        <div class="activity-sub">Based on our 3 policies (Encryption, API Security, Segmentation) — pick the compliant version.</div>
+        <div id="policyContainer"></div>
+        <div class="feedback" id="policyFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s5next" style="display:none" onclick="goScreen(6)">Final Quiz →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 6: QUIZ -->
+<div class="screen" id="screen6">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-gold">📝</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 6 of 6 · ~5 min</div>
+        <div class="mission-title">Final Knowledge Quiz</div>
+        <div class="mission-time">10 questions covering all 5 missions</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Last one. Ten questions across gap analysis, risk rating, crypto, APIs, and tokenization. Hit the <strong>📖 Glossary</strong> or <strong>⚠️ Risk Register</strong> buttons any time — they're fair game during the quiz. Good luck!"</div></div></div>
+      <div id="quizMain">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+          <span id="qLabel" style="font-size:12px;color:var(--gray);font-weight:700;">Question 1 of 10</span>
+          <div style="flex:1;height:7px;background:#e5e7eb;border-radius:6px;overflow:hidden;"><div id="qBar" style="height:100%;background:var(--red);border-radius:6px;width:10%;transition:width .4s;"></div></div>
+          <span id="qScore" style="font-size:13px;font-weight:700;color:var(--navy);">Score: 0</span>
+        </div>
+        <div class="q-card">
+          <div class="q-num" id="qNum">QUESTION 1</div>
+          <div class="q-text" id="qText"></div>
+          <div class="options" id="qOptions"></div>
+          <div class="feedback" id="qFb"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="qNext" style="display:none" onclick="nextQ()">Next →</button></div>
+      </div>
+      <div id="quizDone" style="display:none">
+        <div class="complete-wrap">
+          <div class="badge-circle"><div class="badge-icon">🏅</div></div>
+          <h2 style="font-size:24px;font-weight:900;color:var(--navy);margin-bottom:8px;" id="qDoneTitle">Week 2 Complete!</h2>
+          <p style="font-size:14px;color:var(--gray);margin-bottom:24px;" id="qDoneSub">Risk assessment mastered.</p>
+          <div class="score-grid">
+            <div class="score-item"><div class="score-num" id="qFinalScore">0/10</div><div class="score-lbl">Quiz Score</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalTime">—</div><div class="score-lbl">Total Time</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalPct">0%</div><div class="score-lbl">Accuracy</div></div>
+          </div>
+          <div class="summary-list">
+            <h3>📚 5 Things You Learned This Week</h3>
+            <div class="sum-row"><div class="sum-icon">🔍</div><div><strong>Gap analysis</strong> compares what you do today against PCI DSS v4.0 — every difference becomes a finding.</div></div>
+            <div class="sum-row"><div class="sum-icon">📊</div><div><strong>Risk = Likelihood × Impact</strong>. Every risk needs a rating, owner, and status in the register.</div></div>
+            <div class="sum-row"><div class="sum-icon">🔐</div><div><strong>Keys belong in an HSM</strong> (FIPS 140-2 Level 3), with 12-month rotation, dual control, split knowledge, and logged destruction.</div></div>
+            <div class="sum-row"><div class="sum-icon">🔌</div><div><strong>CDE APIs need mTLS + short-lived OAuth2 tokens + request signing + rate limiting</strong> — not just TLS and an API key.</div></div>
+            <div class="sum-row"><div class="sum-icon">🪙</div><div><strong>Tokenization only reduces scope</strong> if every downstream system uses tokens — one legacy PAN reference re-exposes everything.</div></div>
+          </div>
+          <button class="btn btn-primary" onclick="goScreen(7)" style="font-size:15px;padding:13px 34px;margin-right:10px;">Next: Remediation Plan →</button>
+          <button class="btn btn-ghost" onclick="openGloss()">📖 Glossary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 7: REMEDIATION -->
+<div class="screen" id="screen7">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-green">🛠️</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Bonus Mission · ~5 min</div>
+        <div class="mission-title">Remediation Plan — Prioritize &amp; Fix</div>
+        <div class="mission-time">Turning the risk register into action</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Before I sign off your Week 2, one more piece — the <strong>remediation plan</strong>. A risk register is useless without a plan to close each risk. Every row needs: the fix, a priority (P1/P2), a timeline, and an owner. P1/High risks go first (60–90 days); P2/Medium can ride a longer horizon (120–180 days)."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">🛠️ Mastercard Remediation Plan Overview</div>
+        <div id="remediationOverview"></div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Summary from our plan:</strong> R1, R2, and R4 are <strong>P1/High</strong> — encryption, API mTLS, and HSM key migration close in 60–90 days. R3 and R5 are <strong>P2/Medium</strong> — token coverage and microsegmentation on a 120–180 day horizon.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 7a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Assign the correct priority (P1 or P2) to each risk</div>
+      <div class="activity-sub">P1 = high-rated, fix fast (≤90 days). P2 = medium, longer timeline (120–180 days).</div>
+      <div id="priorityContainer"></div>
+      <div class="feedback" id="priorityFb"></div>
+
+      <div id="rem7b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 7b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Match each risk to its remediation action</div>
+        <div class="activity-sub">Pick the single best action that closes the risk.</div>
+        <div id="remActionContainer"></div>
+        <div class="feedback" id="remActionFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s7next" style="display:none" onclick="goScreen(8)">🏆 See Final Results →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 8: FINAL COMPLETE -->
+<div class="screen" id="screen8">
+  <div class="mission-card">
+    <div class="mission-body">
+      <div class="complete-wrap">
+        <div class="badge-circle"><div class="badge-icon">🏆</div></div>
+        <h2 style="font-size:26px;font-weight:900;color:var(--navy);margin-bottom:8px;">Week 2 Fully Complete!</h2>
+        <p style="font-size:14px;color:var(--gray);margin-bottom:24px;">You've completed the gap analysis, risk register, policy review, <em>and</em> remediation plan — every deliverable in this week's homework. Hit the <strong>📝 Homework</strong> button to see a one-page guide for each deliverable, or flip the <strong>⚠️ Risk Register</strong> to review R1–R5.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="openHwPanel()">📝 See Homework Guide</button>
+          <button class="btn btn-navy" onclick="openRiskPanel()">⚠️ Risk Register</button>
+          <button class="btn btn-ghost" onclick="restartAll()">↺ Restart Walkthrough</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div>
+<script>
+// ── GLOSSARY ───────────────────────────────────────────────────────────────
+const GLOSSARY=[
+{a:"PCI DSS v4.0",f:"Payment Card Industry Data Security Standard v4.0",d:"The 2022 major revision of PCI DSS. Mandatory as of 31 March 2025. Adds stricter requirements for authenticated scanning, phishing defense, risk-based analysis, and customized approach.",e:"Example: Mastercard must meet PCI DSS v4.0 in full by its next ROC after March 2025."},
+{a:"CHD",f:"Cardholder Data",d:"PAN + cardholder name + expiry + service code. Week 1 concept — still the asset PCI DSS protects.",e:"Example: The 16-digit PAN stored in the CHD database is CHD."},
+{a:"PAN",f:"Primary Account Number",d:"The full card number. The single most sensitive piece of CHD. Must be encrypted at rest and in transit, and tokenized everywhere downstream.",e:"Example: 5412 7534 9821 0034 is a PAN."},
+{a:"SAD",f:"Sensitive Authentication Data",d:"CVV, PIN block, full magnetic stripe. Must NEVER be stored after authorization, not even encrypted.",e:"Example: The 3-digit CVV on the back of a card is SAD."},
+{a:"CDE",f:"Cardholder Data Environment",d:"All systems, people, and processes that store, process, or transmit CHD — plus anything connected to them. Everything in the CDE is in scope for PCI DSS.",e:"Example: The tokenization vault sits inside the CDE."},
+{a:"AES-256",f:"Advanced Encryption Standard — 256-bit key",d:"The symmetric cipher PCI DSS requires for strong cryptography on stored CHD. 3DES and DES are deprecated and count as weak crypto.",e:"Example: PANs stored in the CHD database are encrypted with AES-256 using TDE."},
+{a:"TDE",f:"Transparent Data Encryption",d:"A database feature that encrypts the entire datafile at rest with minimal application changes. Stops an attacker who gains disk or backup access.",e:"Example: Mastercard enables TDE on every DB holding CHD."},
+{a:"3DES",f:"Triple Data Encryption Standard",d:"A legacy symmetric cipher, now deprecated. PCI DSS v4.0 counts 3DES as weak cryptography. Systems using 3DES for CHD are non-compliant.",e:"Example: The gap analysis flagged legacy DBs using 3DES as a High-severity encryption gap."},
+{a:"HSM",f:"Hardware Security Module",d:"A tamper-resistant hardware device that generates, stores, and uses cryptographic keys. Keys never leave the HSM in plaintext. Required for CHD keys per PCI DSS 3.7.",e:"Example: All master encryption keys at Mastercard are stored in FIPS 140-2 Level 3 HSMs."},
+{a:"FIPS 140-2 L3",f:"Federal Information Processing Standard 140-2 Level 3",d:"US federal standard for cryptographic modules. Level 3 requires physical tamper resistance and identity-based operator authentication. Mastercard's HSMs must meet at least this bar.",e:"Example: A FIPS 140-2 Level 3 HSM physically zeroizes its keys if tampered with."},
+{a:"PKI",f:"Public Key Infrastructure",d:"The internal certificate authority system that issues and rotates digital certificates used by mTLS and other crypto services.",e:"Example: Mastercard's internal PKI issues short-lived mTLS certs to every CDE microservice."},
+{a:"TLS",f:"Transport Layer Security",d:"Encrypts data in transit. PCI DSS v4.0 requires TLS 1.2+. SSL is prohibited.",e:"Example: TLS 1.2 protects every API call crossing Mastercard's network."},
+{a:"mTLS",f:"Mutual TLS",d:"Both the client AND the server present certificates and verify each other. Stops unauthorized callers at the handshake — before any request body is seen.",e:"Example: Every CDE API enforces mTLS — unknown clients can't even open a connection."},
+{a:"OAuth2",f:"OAuth 2.0",d:"Industry-standard authorization framework. Pairs with short-lived bearer tokens that expire in ≤15 min so leaked tokens have minimal blast radius.",e:"Example: Mastercard's internal APIs authenticate with OAuth2 tokens that live 10 minutes."},
+{a:"API Key",f:"Application Programming Interface Key",d:"A static string used to authenticate an API caller. Weak on its own — if leaked, it can be replayed until rotated. Must be paired with mTLS or request signing for CDE APIs.",e:"Example: The gap analysis flagged shared API keys without mTLS as a High risk (R2)."},
+{a:"HMAC",f:"Hash-based Message Authentication Code",d:"A cryptographic signature over a request body using a shared secret. Verifies both integrity and authenticity. Used for API request signing.",e:"Example: Every CDE API request carries an HMAC-SHA256 signature of its body."},
+{a:"Microsegmentation",f:"(no abbreviation)",d:"Fine-grained network segmentation where each service can only talk to explicitly allowlisted peers. Goes beyond traditional VLAN/firewall segmentation to stop east-west lateral movement inside the CDE.",e:"Example: Microsegmentation between the CDE and corporate closes risk R5."},
+{a:"Token",f:"Payment Token",d:"A surrogate value that replaces a real PAN. Often format-preserving (16 digits, valid Luhn). Useless to an attacker — only the token vault maps it back to the real PAN.",e:"Example: Downstream reporting systems see the token 4111 2222 3333 0001 instead of the real PAN."},
+{a:"Token Vault",f:"(no abbreviation)",d:"The secure store that holds the token ↔ PAN mapping. Token vault is the single most sensitive asset in a tokenized architecture and sits inside the core CDE.",e:"Example: The token vault is the only system permitted to de-tokenize. It lives on HSM-protected storage."},
+{a:"Gap Analysis",f:"(no abbreviation)",d:"A structured comparison of current controls against a standard (like PCI DSS v4.0). Every difference is a gap — and every gap becomes a finding in the risk register.",e:"Example: Our Q2 gap analysis uncovered 4 high-severity gaps across encryption, APIs, and key management."},
+{a:"Risk Register",f:"(no abbreviation)",d:"A living document listing every identified risk with Likelihood, Impact, Rating, Owner, and Status. Required evidence during a QSA audit.",e:"Example: Mastercard's risk register currently shows 5 open risks (R1–R5)."},
+{a:"Likelihood",f:"(no abbreviation)",d:"How probable a risk event is, given threat activity, control strength, and exposure. Low / Medium / High.",e:"Example: Weak 3DES ciphers + active threat actors = High likelihood."},
+{a:"Impact",f:"(no abbreviation)",d:"The damage if the risk materializes — financial loss, fines, brand damage, customer harm.",e:"Example: A PAN breach at Mastercard scale = High impact regardless of cause."},
+{a:"QSA",f:"Qualified Security Assessor",d:"Certified external PCI DSS auditor. Produces the ROC. Will ask to see your gap analysis AND your risk register AND your remediation plan.",e:"Example: Our QSA visit is 8 weeks away — we need R1, R2, R4 remediated by then."},
+{a:"ROC",f:"Report on Compliance",d:"The formal audit report a QSA produces to confirm PCI DSS compliance.",e:"Example: Plaintext PAN in logs alone can fail a ROC."},
+{a:"P1 / P2",f:"Priority 1 / Priority 2",d:"Remediation priority levels. P1 = high-rated risks, must close within 60–90 days. P2 = medium-rated risks, 120–180 day horizon.",e:"Example: R1, R2, R4 are P1. R3, R5 are P2."},
+{a:"Dual Control",f:"(no abbreviation)",d:"No single person can use a full key alone. Required by PCI DSS Req 3.6 for key custodians.",e:"Example: Generating a new master key requires two custodians and a ceremony log."},
+{a:"Split Knowledge",f:"(no abbreviation)",d:"No single person knows the full key value — it's split across two or more custodians. Complements dual control.",e:"Example: Half of the backup KEK lives in a safe in New York, half in St. Louis."},
+{a:"Key Rotation",f:"(no abbreviation)",d:"Periodically replacing a key with a new one and re-encrypting data. Data keys: every 12 months. RSA 2048+ signing keys: up to 3 years.",e:"Example: The 14-month-old data key in R4 is past its 12-month rotation and is a compliance gap."},
+{a:"Bearer Token",f:"(no abbreviation)",d:"A token that grants access to whoever holds it (no further proof needed). Must be short-lived and transmitted only over TLS.",e:"Example: A bearer token valid for 24 hours is a huge risk — shorten to 15 minutes."},
+];
+function buildGlossary(){
+  const list=document.getElementById('glossList');
+  list.innerHTML=GLOSSARY.map(g=>`
+    <div class="gloss-item" data-search="${g.a.toLowerCase()} ${g.f.toLowerCase()} ${g.d.toLowerCase()}">
+      <div class="gloss-abbr">${g.a}</div>
+      <div class="gloss-full">${g.f}</div>
+      <div class="gloss-def">${g.d}</div>
+      <div class="gloss-example">${g.e}</div>
+    </div>`).join('');
+}
+function openGloss(){document.getElementById('glossOverlay').classList.add('open');document.getElementById('glossPanel').classList.add('open');}
+function closeGloss(){document.getElementById('glossOverlay').classList.remove('open');document.getElementById('glossPanel').classList.remove('open');}
+function filterGloss(v){document.querySelectorAll('.gloss-item').forEach(el=>{el.style.display=el.dataset.search.includes(v.toLowerCase())?'':'none';});}
+
+// ── RISK REGISTER DATA ────────────────────────────────────────────────────
+const RISKS=[
+  {id:'R1',name:'Weak CHD encryption at rest + plaintext PAN in logs',desc:'Legacy DBs use 3DES; plaintext PAN in batch logs is a direct PCI DSS violation.',lik:'High',imp:'High',rating:'High',owner:'Data Protection Lead',status:'Open',priority:'P1',timeline:'90 days'},
+  {id:'R2',name:'CDE APIs without mTLS; replayable bearer tokens',desc:'Server-side TLS and shared API keys enable replay or lateral movement if credentials leak.',lik:'Medium',imp:'High',rating:'High',owner:'API Platform Lead',status:'Open',priority:'P1',timeline:'60 days'},
+  {id:'R3',name:'Incomplete tokenization — legacy batch refs real PAN',desc:'Token-to-PAN mapping not fully tracked across legacy reconciliation and reporting.',lik:'Medium',imp:'Medium',rating:'Medium',owner:'Tokenization Product Owner',status:'Open',priority:'P2',timeline:'120 days'},
+  {id:'R4',name:'Keys outside the HSM; no enforced rotation',desc:'Software-vault keys violate PCI DSS 3.6 / 3.7; no rotation schedule for non-HSM keys.',lik:'High',imp:'High',rating:'High',owner:'Key Management Lead',status:'Open',priority:'P1',timeline:'90 days'},
+  {id:'R5',name:'Weak east-west segmentation between CDE and corporate',desc:'Insufficient microsegmentation increases blast radius of any compromise.',lik:'Medium',imp:'Medium',rating:'Medium',owner:'Network Security Lead',status:'Open',priority:'P2',timeline:'180 days'},
+];
+function openRiskPanel(){document.getElementById('riskOverlay').classList.add('open');document.getElementById('riskPanel').classList.add('open');
+  const b=document.getElementById('riskPanelBody');
+  if(!b.innerHTML){
+    b.innerHTML='<p style="font-size:12px;color:#6b7280;margin-bottom:12px;line-height:1.6;">All 5 open risks from this week\'s assessment. Click Homework (📝) for the full deliverables.</p>'+
+      RISKS.map(r=>`<div class="risk-item">
+        <div class="risk-id ${r.rating==='High'?'high':'med'}">${r.id}</div>
+        <div style="flex:1">
+          <div class="risk-name">${r.name}</div>
+          <div class="risk-desc">${r.desc}</div>
+          <div class="risk-meta">
+            <span>Lik: ${r.lik}</span><span>Imp: ${r.imp}</span>
+            <span class="${r.rating==='High'?'sev-high':'sev-med'}">Rating: ${r.rating}</span>
+            <span>${r.priority}</span><span>${r.timeline}</span>
+          </div>
+          <div style="font-size:11px;color:#374151;margin-top:5px;">👤 ${r.owner} · <em>${r.status}</em></div>
+        </div>
+      </div>`).join('');
+  }
+}
+function closeRiskPanel(){document.getElementById('riskOverlay').classList.remove('open');document.getElementById('riskPanel').classList.remove('open');}
+
+// ── HOMEWORK PANEL ────────────────────────────────────────────────────────
+function openHwPanel(){document.getElementById('hwOverlay').classList.add('open');document.getElementById('hwPanel').classList.add('open');
+  const c=document.getElementById('hwPanelContent');
+  if(!c.innerHTML) renderHwTab('hw1');
+}
+function closeHwPanel(){document.getElementById('hwOverlay').classList.remove('open');document.getElementById('hwPanel').classList.remove('open');}
+function showHwTab(id,btn){
+  document.querySelectorAll('#hwPanel .hw-dtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHwTab(id);
+}
+function renderHwTab(id){
+  const c=document.getElementById('hwPanelContent');
+  const submitNote=(t)=>`<div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;font-size:12px;color:#14532d;line-height:1.6;margin-top:10px;">📌 <strong>Submit:</strong> ${t}</div>`;
+  if(id==='hw1'){
+    c.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 1</span><span style="font-size:14px;font-weight:800;color:var(--navy);">PCI DSS Gap Analysis</span></div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">A table with 4 control areas, PCI DSS refs, current state, gap identified, and severity.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔐</div><div class="gap-area-title">Encryption of Cardholder Data</div><div class="gap-area-req">3.4, 3.5, 4.2</div></div><div class="gap-state">TLS 1.2+ in transit, but legacy DBs use 3DES; plaintext PAN in batch logs.</div><div class="gap-gap"><strong>Severity: High.</strong> CHD at rest not consistently protected. Plaintext PAN in logs is a direct PCI violation.</div></div>
+      <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔌</div><div class="gap-area-title">API Security</div><div class="gap-area-req">1.2, 6.2, 8.3</div></div><div class="gap-state">TLS 1.2 + server certs; shared API keys; OAuth2 bearer tokens; open microservice fan-in.</div><div class="gap-gap"><strong>Severity: High.</strong> No mTLS, replayable keys, weak authN for CHD services.</div></div>
+      <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🪙</div><div class="gap-area-title">Tokenization</div><div class="gap-area-req">3.3, 3.4</div></div><div class="gap-state">Central vault in the main flow; legacy batch/reporting still reference full PAN.</div><div class="gap-gap"><strong>Severity: Medium.</strong> Coverage gap in legacy systems; token-to-PAN mapping incomplete.</div></div>
+      <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🗝️</div><div class="gap-area-title">Key Management</div><div class="gap-area-req">3.5, 3.6, 3.7</div></div><div class="gap-state">Core keys in FIPS 140-2 L3 HSM; legacy/analytics in software vaults; no rotation schedule.</div><div class="gap-gap"><strong>Severity: High.</strong> Keys outside HSM, no rotation, undocumented dual control/split knowledge.</div></div>
+    </div>${submitNote('Full gap table with Control Area, PCI Req, Current State, Gap, and Severity columns.')}`;
+  } else if(id==='hw2'){
+    c.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 2</span><span style="font-size:14px;font-weight:800;color:var(--navy);">Risk Register (R1–R5)</span></div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Every open risk with Likelihood, Impact, Rating, Owner, Status.</p>`+
+    RISKS.map(r=>`<div class="risk-item"><div class="risk-id ${r.rating==='High'?'high':'med'}">${r.id}</div><div style="flex:1"><div class="risk-name">${r.name}</div><div class="risk-desc">${r.desc}</div><div class="risk-meta"><span>Lik: ${r.lik}</span><span>Imp: ${r.imp}</span><span class="${r.rating==='High'?'sev-high':'sev-med'}">Rating: ${r.rating}</span></div><div style="font-size:11px;color:#374151;margin-top:5px;">👤 ${r.owner} · <em>${r.status}</em></div></div></div>`).join('')+
+    submitNote('Table with ID, Risk description, Likelihood, Impact, Rating, Owner, and Status columns.');
+  } else if(id==='hw3'){
+    c.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 3</span><span style="font-size:14px;font-weight:800;color:var(--navy);">Policy Review</span></div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Three policies reviewed with recommended updates.</p>
+    <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔐</div><div class="gap-area-title">Encryption &amp; Key Management Policy</div></div><div class="gap-state">Requires AES-256 and TLS 1.2+; does NOT mandate HSM for all CHD keys; no rotation requirement.</div><div class="gap-gap"><strong>Update:</strong> Mandate HSM storage, enforce 12-month rotation for data keys, document dual control + split knowledge.</div></div>
+    <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🔌</div><div class="gap-area-title">API Security Standard</div></div><div class="gap-state">Requires TLS 1.2+ and OAuth2. Does NOT require mTLS, request signing, rate limiting, or short token lifetimes.</div><div class="gap-gap"><strong>Update:</strong> Require mTLS for all CDE APIs, short-lived tokens (≤15 min), request signing, and rate limiting.</div></div>
+    <div class="gap-card"><div class="gap-area"><div class="gap-area-icon">🧱</div><div class="gap-area-title">Network Segmentation</div></div><div class="gap-state">Perimeter CDE boundary exists; east-west segmentation inconsistent.</div><div class="gap-gap"><strong>Update:</strong> Add microsegmentation with explicit allowlists per PCI DSS 1.2.1.</div></div>
+    ${submitNote('Brief write-up of each policy: what it says today, what the gap is, and the recommended update.')}`;
+  } else if(id==='hw4'){
+    c.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 4</span><span style="font-size:14px;font-weight:800;color:var(--navy);">Remediation Plan</span></div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">One action per risk, with priority, timeline, and owner.</p>`+
+    REM_ACTIONS.map(r=>`<div class="risk-item"><div class="risk-id ${r.priority==='P1'?'high':'med'}">${r.id}</div><div style="flex:1"><div class="risk-name">${r.action}</div><div class="risk-meta" style="margin-top:6px;"><span class="${r.priority==='P1'?'sev-high':'sev-med'}">${r.priority}</span><span>${r.timeline}</span><span>👤 ${r.owner}</span></div></div></div>`).join('')+
+    submitNote('Table with Risk, Remediation Action, Priority, Timeline, and Owner columns.');
+  }
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────
+let timerStart=Date.now();
+let timerInt=setInterval(()=>{const s=Math.floor((Date.now()-timerStart)/1000);document.getElementById('timerDisplay').textContent=Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;},1000);
+function getTime(){const s=Math.floor((Date.now()-timerStart)/1000);return Math.floor(s/60)+'m '+(s%60)+'s';}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+let currentScreen=0;
+function goScreen(n){
+  document.getElementById('screen'+currentScreen).classList.remove('active');
+  document.getElementById('screen'+n).classList.add('active');
+  currentScreen=n;
+  for(let i=0;i<9;i++){
+    const d=document.getElementById('sd'+i),l=document.getElementById('sl'+i);
+    if(!d)continue;
+    d.classList.remove('active','done');l.classList.remove('active','done');
+    if(i<n){d.classList.add('done');d.textContent='✓';l.classList.add('done');}
+    else if(i===n){d.classList.add('active');l.classList.add('active');}
+  }
+  const pct=Math.round(n/8*100);
+  document.getElementById('topFill').style.width=pct+'%';
+  document.getElementById('topPct').textContent=pct+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── ACTIVITY 1a: GAP DRAG & DROP ──────────────────────────────────────────
+const GAP_DATA=[
+  {id:'g1',text:'3DES in legacy DB',area:'enc',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'g2',text:'Plaintext PAN in logs',area:'enc',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'g3',text:'No mTLS on CDE APIs',area:'api',bg:'#ede9fe',tc:'#6d28d9'},
+  {id:'g4',text:'Shared, replayable API keys',area:'api',bg:'#ede9fe',tc:'#6d28d9'},
+  {id:'g5',text:'Legacy batch refs real PAN',area:'tok',bg:'#ffedd5',tc:'#b45309'},
+  {id:'g6',text:'Token-PAN mapping incomplete',area:'tok',bg:'#ffedd5',tc:'#b45309'},
+  {id:'g7',text:'Keys in software vault (not HSM)',area:'key',bg:'#fef9c3',tc:'#854d0e'},
+  {id:'g8',text:'No documented key rotation',area:'key',bg:'#fef9c3',tc:'#854d0e'},
+];
+let gapCorrect=0,gapDrag=null;
+function buildGap(){
+  const b=document.getElementById('gapBank');b.innerHTML='';gapCorrect=0;
+  ['enc','api','tok','key'].forEach(a=>{document.getElementById('di-'+a).innerHTML='';});
+  GAP_DATA.sort(()=>Math.random()-.5).forEach(item=>{
+    const el=document.createElement('div');el.className='chip';el.id='chip-'+item.id;
+    el.textContent=item.text;el.draggable=true;el.style.background=item.bg;el.style.color=item.tc;el.style.borderColor=item.bg;
+    el.addEventListener('dragstart',e=>{gapDrag=item;el.classList.add('dragging');e.dataTransfer.setData('text',item.id);});
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    b.appendChild(el);
+  });
+}
+function dropGap(e,zone){
+  e.preventDefault();document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('dz-over'));
+  if(!gapDrag)return;const item=gapDrag;gapDrag=null;
+  const el=document.getElementById('chip-'+item.id);if(!el||el.classList.contains('chip-correct'))return;
+  if(zone===item.area){
+    el.classList.add('chip-correct');el.draggable=false;document.getElementById('di-'+zone).appendChild(el);
+    gapCorrect++;
+    if(gapCorrect===GAP_DATA.length){
+      const fb=document.getElementById('gapFb');fb.className='feedback show good';
+      fb.innerHTML='<strong>✓ All 8 gaps sorted!</strong> Encryption (3DES, plaintext PAN in logs), API (no mTLS, replayable keys), Tokenization (legacy PAN refs, mapping gaps), Key Mgmt (software-vault keys, no rotation).';
+      document.getElementById('gap1b').style.display='block';buildGapTf();
+    }
+  } else {el.classList.add('chip-wrong');setTimeout(()=>el.classList.remove('chip-wrong'),400);}
+}
+
+// ── ACTIVITY 1b: TRUE/FALSE ───────────────────────────────────────────────
+const GAP_TF=[
+  {q:"Plaintext PAN stored in batch log files is allowed as long as the logs are deleted within 30 days.",ans:false,exp:"FALSE — plaintext PAN anywhere (logs, temp files, screenshots, emails) is a direct PCI DSS violation. No retention window excuses it."},
+  {q:"PCI DSS v4.0 requires all CHD-protecting cryptographic keys to be stored in an HSM.",ans:true,exp:"TRUE — Req 3.7 effectively mandates HSM storage for CHD keys. Software key vaults are a compliance gap."},
+  {q:"If a CDE API uses TLS 1.2 with a server-side certificate and an API key, it meets PCI DSS v4.0 authentication requirements for cardholder services.",ans:false,exp:"FALSE — CDE-touching APIs need mutual TLS plus short-lived tokens or request signing. Server-TLS + API key alone is the gap called out in R2."},
+];
+let gapTfDone=0;
+function buildGapTf(){
+  const c=document.getElementById('gapTfContainer');c.innerHTML='';
+  GAP_TF.forEach((item,i)=>{
+    c.innerHTML+=`<div class="tf-question" id="gtfq${i}"><div class="tf-text">${item.q}</div><div class="tf-btns"><button class="tf-btn" onclick="checkGapTf(${i},true)">✓ True</button><button class="tf-btn" onclick="checkGapTf(${i},false)">✗ False</button></div><div class="feedback" id="gtff${i}"></div></div>`;
+  });
+}
+function checkGapTf(i,ans){
+  const item=GAP_TF[i];
+  const btns=document.querySelectorAll(`#gtfq${i} .tf-btn`);
+  btns.forEach(b=>b.style.pointerEvents='none');
+  btns[ans?0:1].className='tf-btn '+(ans===item.ans?'correct':'wrong');
+  if(ans!==item.ans)btns[item.ans?0:1].className='tf-btn correct';
+  const fb=document.getElementById('gtff'+i);fb.className='feedback show '+(ans===item.ans?'good':'info');
+  fb.innerHTML=(ans===item.ans?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  gapTfDone++;
+  if(gapTfDone===GAP_TF.length){document.getElementById('s1next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 2a: RISK RATER ───────────────────────────────────────────────
+const RATER=[
+  {id:'R1',desc:'Weak cipher (3DES) in legacy CHD database + plaintext PAN in logs',lik:'High',imp:'High',rating:'High'},
+  {id:'R2',desc:'CDE APIs with server-side TLS only and shared API keys',lik:'Medium',imp:'High',rating:'High'},
+  {id:'R3',desc:'Legacy batch reporting still references real PAN',lik:'Medium',imp:'Medium',rating:'Medium'},
+  {id:'R4',desc:'Cryptographic keys stored in software vault outside HSM with no rotation',lik:'High',imp:'High',rating:'High'},
+];
+let raterDone=0;
+function ratingOf(lik,imp){
+  const map={Low:1,Medium:2,High:3};const score=map[lik]*map[imp];
+  if(score>=6)return 'High';
+  if(score>=3)return 'Medium';
+  return 'Low';
+}
+function buildRiskRater(){
+  const c=document.getElementById('riskRaterContainer');c.innerHTML='';
+  RATER.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="rrBox${i}">
+      <div style="font-size:13.5px;font-weight:700;color:var(--navy);margin-bottom:4px;">${item.id}</div>
+      <div style="font-size:13px;color:#444;margin-bottom:10px;line-height:1.55;">${item.desc}</div>
+      <div class="lik-imp-picker">
+        <div class="lip-group"><div class="lip-label">Likelihood</div><div class="lip-btns" id="likBtns${i}">
+          <button class="lip-btn" onclick="pickLik(${i},'Low')">Low</button>
+          <button class="lip-btn" onclick="pickLik(${i},'Medium')">Medium</button>
+          <button class="lip-btn" onclick="pickLik(${i},'High')">High</button>
+        </div></div>
+        <div class="lip-group"><div class="lip-label">Impact</div><div class="lip-btns" id="impBtns${i}">
+          <button class="lip-btn" onclick="pickImp(${i},'Low')">Low</button>
+          <button class="lip-btn" onclick="pickImp(${i},'Medium')">Medium</button>
+          <button class="lip-btn" onclick="pickImp(${i},'High')">High</button>
+        </div></div>
+      </div>
+      <div class="risk-result" id="rrResult${i}">Pick Likelihood and Impact above, then hit Submit.</div>
+      <div class="btn-row"><button class="btn btn-primary" id="rrSubmit${i}" onclick="submitRater(${i})" disabled style="opacity:.5">Submit Rating</button></div>
+      <div class="feedback" id="rrf${i}"></div>
+    </div>`;
+  });
+}
+const raterPick={};
+function pickLik(i,v){raterPick[i]=raterPick[i]||{};raterPick[i].lik=v;document.querySelectorAll(`#likBtns${i} .lip-btn`).forEach(b=>b.classList.remove('selected'));[...document.querySelectorAll(`#likBtns${i} .lip-btn`)].find(b=>b.textContent===v).classList.add('selected');checkRaterReady(i);}
+function pickImp(i,v){raterPick[i]=raterPick[i]||{};raterPick[i].imp=v;document.querySelectorAll(`#impBtns${i} .lip-btn`).forEach(b=>b.classList.remove('selected'));[...document.querySelectorAll(`#impBtns${i} .lip-btn`)].find(b=>b.textContent===v).classList.add('selected');checkRaterReady(i);}
+function checkRaterReady(i){const p=raterPick[i];if(p&&p.lik&&p.imp){const r=ratingOf(p.lik,p.imp);document.getElementById('rrResult'+i).innerHTML=`Computed Rating: <strong style="color:${r==='High'?'#991b1b':r==='Medium'?'#854d0e':'#14532d'};font-size:15px">${r}</strong>`;const btn=document.getElementById('rrSubmit'+i);btn.disabled=false;btn.style.opacity=1;}}
+function submitRater(i){
+  const item=RATER[i];const p=raterPick[i];if(!p||!p.lik||!p.imp)return;
+  const correct=p.lik===item.lik&&p.imp===item.imp&&ratingOf(p.lik,p.imp)===item.rating;
+  const fb=document.getElementById('rrf'+i);
+  document.querySelectorAll(`#likBtns${i} .lip-btn,#impBtns${i} .lip-btn`).forEach(b=>b.style.pointerEvents='none');
+  document.getElementById('rrSubmit'+i).disabled=true;document.getElementById('rrSubmit'+i).style.opacity=.5;
+  fb.className='feedback show '+(correct?'good':'info');
+  if(correct){fb.innerHTML=`<strong>✓ Correct!</strong> ${item.id} rates <strong>${item.rating}</strong> (${item.lik} likelihood × ${item.imp} impact).`;}
+  else{fb.innerHTML=`<strong>Close.</strong> The team rated this one <strong>${item.lik}</strong> likelihood × <strong>${item.imp}</strong> impact → <strong>${item.rating}</strong>. Yours was ${p.lik}×${p.imp} → ${ratingOf(p.lik,p.imp)}.`;}
+  raterDone++;
+  if(i+1<RATER.length){const n=document.getElementById('rrBox'+(i+1));n.style.opacity='1';n.style.pointerEvents='auto';}
+  if(raterDone===RATER.length){document.getElementById('raterFb').className='feedback show good';document.getElementById('raterFb').innerHTML='<strong>✓ All 4 risks rated!</strong> R1/R2/R4 are High. R3 is Medium.';document.getElementById('risk2b').style.display='block';buildRiskOwner();}
+}
+
+// ── ACTIVITY 2b: RISK OWNER MATCH ─────────────────────────────────────────
+const OWNER_DATA=[
+  {id:'R1',desc:'Weak CHD encryption + plaintext PAN in logs',ans:'Data Protection Lead',opts:['API Platform Lead','Data Protection Lead','Network Security Lead','Tokenization Product Owner']},
+  {id:'R2',desc:'CDE APIs without mTLS',ans:'API Platform Lead',opts:['Key Management Lead','Data Protection Lead','API Platform Lead','Tokenization Product Owner']},
+  {id:'R4',desc:'Keys outside HSM, no rotation',ans:'Key Management Lead',opts:['Network Security Lead','Key Management Lead','API Platform Lead','Data Protection Lead']},
+  {id:'R5',desc:'Weak east-west segmentation between CDE and corporate',ans:'Network Security Lead',opts:['Tokenization Product Owner','Network Security Lead','Data Protection Lead','Key Management Lead']},
+];
+let ownerDone=0;
+function buildRiskOwner(){
+  const c=document.getElementById('riskOwnerContainer');c.innerHTML='';
+  OWNER_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:4px;">${item.id}: ${item.desc}</div>
+      <div class="match-options" id="ow${i}">${item.opts.map(o=>`<div class="match-opt" onclick="checkOwner(${i},'${o}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="owf${i}"></div>
+    </div>`;
+  });
+}
+function checkOwner(i,chosen){
+  const item=OWNER_DATA[i];const correct=chosen===item.ans;
+  document.querySelectorAll(`#ow${i} .match-opt`).forEach(o=>{o.style.pointerEvents='none';if(o.textContent===chosen)o.className='match-opt '+(correct?'correct':'wrong');if(o.textContent===item.ans)o.className='match-opt correct';});
+  const fb=document.getElementById('owf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> Owner = <strong>'+item.ans+'</strong>';
+  ownerDone++;
+  if(ownerDone===OWNER_DATA.length){document.getElementById('ownerFb').className='feedback show good';document.getElementById('ownerFb').innerHTML='<strong>✓ All risks assigned!</strong> Owners drive remediation — accountability is everything.';document.getElementById('s2next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 3a: KEY LIFECYCLE ────────────────────────────────────────────
+const KEY_ORDER=['generate','use','rotate','destroy'];
+const KEY_LABELS={generate:'🎲 Generation',use:'🔐 Use (Dual Control)',rotate:'🔁 Rotation',destroy:'🗑️ Destruction'};
+let keyPath=[],keyDone=false;
+function addKeyStage(id){
+  if(keyDone)return;
+  if(id!==KEY_ORDER[keyPath.length]){
+    const fb=document.getElementById('keyFb');fb.className='feedback show bad';fb.innerHTML='Not quite — think about the full lifecycle of a key, from birth to destruction.';setTimeout(()=>fb.classList.remove('show'),2000);return;
+  }
+  keyPath.push(id);
+  const el=document.getElementById('ks-'+id);el.className='match-opt correct';el.style.pointerEvents='none';
+  const path=document.getElementById('keyPath');path.innerHTML='';
+  keyPath.forEach((kid,i)=>{
+    const n=document.createElement('div');n.style='padding:6px 12px;border-radius:8px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;animation:popIn .2s;';n.textContent=KEY_LABELS[kid];path.appendChild(n);
+    if(i<keyPath.length-1){const a=document.createElement('span');a.style='color:var(--red);font-size:16px;';a.textContent=' → ';path.appendChild(a);}
+  });
+  if(keyPath.length===4){
+    keyDone=true;const fb=document.getElementById('keyFb');fb.className='feedback show good';
+    fb.innerHTML='<strong>✓ Correct lifecycle!</strong> Generation (in HSM) → Use (dual control, split knowledge) → Rotation (≤12 months for data keys) → Destruction (logged ceremony).';
+    document.getElementById('keyNext').style.display='inline-flex';
+  }
+}
+function resetKeyStages(){keyPath=[];keyDone=false;Object.keys(KEY_LABELS).forEach(id=>{const el=document.getElementById('ks-'+id);if(el){el.className='match-opt';el.style.pointerEvents='auto';}});document.getElementById('keyPath').innerHTML='<span style="color:#aaa;font-size:13px;">Click the stages above in order...</span>';document.getElementById('keyFb').classList.remove('show');document.getElementById('keyNext').style.display='none';}
+function showCrypto3b(){document.getElementById('crypto3b').style.display='block';buildCryptoMatch();}
+
+// ── ACTIVITY 3b: CRYPTO MATCH ─────────────────────────────────────────────
+const CRYPTO_MATCH=[
+  {t:'AES-256',opts:['A deprecated legacy cipher','The gold-standard symmetric cipher for stored CHD','A database encryption vendor','A key rotation schedule'],ans:1},
+  {t:'HSM',opts:['A firewall appliance','A tamper-resistant hardware device that generates and stores keys','Hardware for faster SQL queries','A new type of software vault'],ans:1},
+  {t:'TDE',opts:['Transparent Data Encryption — encrypts the database at rest','Token Decoupling Engine','Trust Domain Enforcement','Three-Day Enumeration'],ans:0},
+  {t:'Dual Control',opts:['Two factor authentication for users','Two custodians must co-act to use a key','Two rotating copies of a key in different datacenters','A backup scheme for encrypted drives'],ans:1},
+];
+let cryptoMatchDone=0;
+function buildCryptoMatch(){
+  const c=document.getElementById('cryptoMatchContainer');c.innerHTML='';
+  CRYPTO_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;">What is <span style="color:var(--red)">${item.t}</span>?</div>
+      <div class="match-options" id="cm${i}">${item.opts.map(o=>`<div class="match-opt" onclick="checkCrypto(${i},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="cmf${i}"></div>
+    </div>`;
+  });
+}
+function checkCrypto(i,chosen){
+  const item=CRYPTO_MATCH[i];const correct=chosen===item.opts[item.ans];
+  document.querySelectorAll(`#cm${i} .match-opt`).forEach(o=>{o.style.pointerEvents='none';if(o.textContent===chosen)o.className='match-opt '+(correct?'correct':'wrong');if(o.textContent===item.opts[item.ans])o.className='match-opt correct';});
+  const fb=document.getElementById('cmf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.t+' = "'+item.opts[item.ans]+'"';
+  cryptoMatchDone++;
+  if(cryptoMatchDone===CRYPTO_MATCH.length){document.getElementById('cryptoMatchFb').className='feedback show good';document.getElementById('cryptoMatchFb').innerHTML='<strong>✓ Crypto basics mastered!</strong> AES-256, HSM, TDE, Dual Control are now in your toolkit.';document.getElementById('s3next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 4a: API SCENARIOS ────────────────────────────────────────────
+const API_DATA=[
+  {threat:'🎭 An attacker with a leaked OAuth2 bearer token replays it for 24 hours against CDE APIs.',opts:['Ask devs to check tokens in code','Issue short-lived (≤15 min) OAuth2 tokens','Encrypt tokens at rest'],ans:1,exp:'Short-lived tokens make leaks low-impact — expiring before attackers can use them meaningfully. Long-lived bearer tokens are exactly what R2 flagged.'},
+  {threat:'🕵️ A compromised microservice inside the corporate VLAN starts calling the token vault API, posing as another internal service.',opts:['Rotate the server-side TLS cert','Enforce mutual TLS on every CDE API','Add a rate limit of 1000/sec'],ans:1,exp:'mTLS blocks unknown callers at the handshake. Without a valid client cert, the microservice cannot even open a connection to the vault.'},
+  {threat:'📨 An attacker captures a legitimate API request and retransmits it, hoping to double-settle a transaction.',opts:['HMAC request signing with a nonce','Block the source IP','Encrypt the response body'],ans:0,exp:'HMAC signing with a nonce or timestamp makes every request unique. A replayed request fails signature verification and is dropped.'},
+  {threat:'💥 A credential-stuffing bot hammers the login API with 50k attempts per minute.',opts:['Migrate the API to another region','Rate limiting + progressive lockouts','Add more TLS versions'],ans:1,exp:'Rate limiting caps requests per caller per window. Paired with progressive lockouts and alerts, it stops credential-stuffing cold.'},
+];
+let apiSceneDone=0;
+function buildApiActivity(){
+  const c=document.getElementById('apiContainer');c.innerHTML='';
+  API_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="apiBox${i}">
+      <div style="font-size:13.5px;font-weight:600;color:#333;margin-bottom:10px;display:flex;gap:8px;"><span style="font-size:20px">${item.threat.split(' ')[0]}</span><span>${item.threat.split(' ').slice(1).join(' ')}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="api${i}">${item.opts.map((o,j)=>`<div class="match-opt" onclick="checkApi(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="apif${i}"></div>
+    </div>`;
+  });
+}
+function checkApi(i,j){
+  const item=API_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#api${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#api${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#api${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('apif'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  apiSceneDone++;
+  if(i+1<API_DATA.length){const n=document.getElementById('apiBox'+(i+1));n.style.opacity='1';n.style.pointerEvents='auto';}
+  if(apiSceneDone===API_DATA.length){document.getElementById('apiAllFb').className='feedback show good';document.getElementById('apiAllFb').innerHTML='<strong>✓ All 4 threats countered!</strong> mTLS, short-lived tokens, request signing, and rate limiting — the core API security toolkit for the CDE.';document.getElementById('api4b').style.display='block';buildApiMatch();}
+}
+
+// ── ACTIVITY 4b: API ABBR MATCH ───────────────────────────────────────────
+const API_MATCH=[
+  {t:'mTLS',opts:['Multi-tenant TLS','Mutual TLS — both sides present certificates','Minimal TLS — lighter handshake','Managed TLS service'],ans:1},
+  {t:'OAuth2',opts:['A type of mutual TLS','Industry-standard authorization framework with bearer tokens','A password hashing algorithm','The name of a specific HSM'],ans:1},
+  {t:'PKI',opts:['Public Key Infrastructure','Pre-shared Key Integration','Protocol Key Injection','Public Kernel Identity'],ans:0},
+  {t:'HMAC',opts:['Hardware Management Access Controller','Hashed Message Authentication Code — used for API request signing','A TLS variant','A type of HSM'],ans:1},
+];
+let apiMatchDone=0;
+function buildApiMatch(){
+  const c=document.getElementById('apiMatchContainer');c.innerHTML='';
+  API_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-bottom:10px;"><span style="color:var(--red)">${item.t}</span> stands for...</div>
+      <div class="match-options" id="am${i}">${item.opts.map(o=>`<div class="match-opt" onclick="checkApiMatch(${i},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('')}</div>
+      <div class="feedback" id="amf${i}"></div>
+    </div>`;
+  });
+}
+function checkApiMatch(i,chosen){
+  const item=API_MATCH[i];const correct=chosen===item.opts[item.ans];
+  document.querySelectorAll(`#am${i} .match-opt`).forEach(o=>{o.style.pointerEvents='none';if(o.textContent===chosen)o.className='match-opt '+(correct?'correct':'wrong');if(o.textContent===item.opts[item.ans])o.className='match-opt correct';});
+  const fb=document.getElementById('amf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.t+' = "'+item.opts[item.ans]+'"';
+  apiMatchDone++;
+  if(apiMatchDone===API_MATCH.length){document.getElementById('apiMatchFb').className='feedback show good';document.getElementById('apiMatchFb').innerHTML='<strong>✓ API vocabulary mastered!</strong> mTLS, OAuth2, PKI, HMAC — you can now talk API security like a pro.';document.getElementById('s4next').style.display='inline-flex';}
+}
+
+// ── ACTIVITY 5a: TOKENIZATION IN/OUT ─────────────────────────────────────
+const TOK_DATA=[
+  {sys:'Legacy reporting DB that still stores real PAN',ans:'in',exp:'In scope — it stores real PAN. Tokenization is incomplete here (R3). Must migrate to tokens.'},
+  {sys:'BI dashboard that only ever receives format-preserving tokens (cannot de-tokenize)',ans:'out',exp:'Out of scope — it only sees tokens and has no path to de-tokenize. Correct use of tokenization reduces scope.'},
+  {sys:'Reconciliation job that calls the token vault to de-tokenize PAN for matching',ans:'in',exp:'In scope — it can de-tokenize, which means it effectively handles real PAN. Tokenization does not reduce scope if the system can reverse it.'},
+  {sys:'Marketing analytics platform receiving hashed customer IDs only (no PAN, no token)',ans:'out',exp:'Out of scope — no PAN, no token, no CHD. Correctly segmented with no CHD access.'},
+];
+let tokDone=0;
+function buildTok(){
+  const c=document.getElementById('tokContainer');c.innerHTML='';
+  TOK_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="tokBox${i}">
+      <div style="font-size:13.5px;font-weight:600;color:#333;margin-bottom:10px;">${item.sys}</div>
+      <div class="role-opts" id="tok${i}">
+        <div class="role-btn" onclick="checkTok(${i},'in')">🔴 IN SCOPE</div>
+        <div class="role-btn" onclick="checkTok(${i},'out')">⚪ OUT OF SCOPE</div>
+      </div>
+      <div class="feedback" id="tokf${i}"></div>
+    </div>`;
+  });
+}
+function checkTok(i,pick){
+  const item=TOK_DATA[i];const correct=pick===item.ans;
+  document.querySelectorAll(`#tok${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  const btns=document.querySelectorAll(`#tok${i} .role-btn`);
+  const pickIdx=pick==='in'?0:1;const ansIdx=item.ans==='in'?0:1;
+  btns[pickIdx].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)btns[ansIdx].className='role-btn correct';
+  const fb=document.getElementById('tokf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  tokDone++;
+  if(i+1<TOK_DATA.length){const n=document.getElementById('tokBox'+(i+1));n.style.opacity='1';n.style.pointerEvents='auto';}
+  if(tokDone===TOK_DATA.length){document.getElementById('tokAllFb').className='feedback show good';document.getElementById('tokAllFb').innerHTML='<strong>✓ Scope decisions locked.</strong> Tokenization only reduces scope when the downstream system cannot de-tokenize.';document.getElementById('tok5b').style.display='block';buildPolicy();}
+}
+
+// ── ACTIVITY 5b: POLICY REVIEW ────────────────────────────────────────────
+const POLICY_DATA=[
+  {title:'Encryption &amp; Key Management Policy',opts:[
+    {t:'Require AES-256, TLS 1.2+, HSM storage for all CHD keys, 12-month rotation, and documented dual control.',ok:true},
+    {t:'Require AES-256 and TLS 1.2+. HSM optional. No rotation requirement.',ok:false}
+  ],exp:'The current policy lacks HSM mandate and rotation. The compliant version mandates HSM + 12-month rotation + dual control.'},
+  {title:'API Security Standard',opts:[
+    {t:'Require TLS 1.2+ and OAuth2 bearer tokens. That is sufficient for CDE APIs.',ok:false},
+    {t:'Require mTLS for CDE APIs, short-lived OAuth2 tokens (≤15 min), HMAC request signing, and rate limiting.',ok:true}
+  ],exp:'Server-side TLS alone is the root of R2. The compliant version adds mTLS, short-lived tokens, request signing, and rate limiting.'},
+  {title:'Network Segmentation',opts:[
+    {t:'Maintain a perimeter CDE firewall. East-west traffic is not restricted.',ok:false},
+    {t:'Perimeter firewall + microsegmentation with explicit allowlists between CDE and corporate (per PCI DSS 1.2.1).',ok:true}
+  ],exp:'Perimeter-only firewalling is the root of R5. The compliant version adds microsegmentation with explicit allowlists.'},
+];
+let policyDone=0;
+function buildPolicy(){
+  const c=document.getElementById('policyContainer');c.innerHTML='';
+  POLICY_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:13.5px;font-weight:800;color:var(--navy);margin-bottom:10px;">${item.title}</div>
+      <div class="role-opts" id="pol${i}" style="grid-template-columns:1fr;">
+        ${item.opts.map((o,j)=>`<div class="role-btn" style="white-space:normal;" onclick="checkPolicy(${i},${j})">${o.t}</div>`).join('')}
+      </div>
+      <div class="feedback" id="polf${i}"></div>
+    </div>`;
+  });
+}
+function checkPolicy(i,j){
+  const item=POLICY_DATA[i];const correct=item.opts[j].ok;
+  document.querySelectorAll(`#pol${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  const btns=document.querySelectorAll(`#pol${i} .role-btn`);
+  btns[j].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct){const okIdx=item.opts.findIndex(o=>o.ok);btns[okIdx].className='role-btn correct';}
+  const fb=document.getElementById('polf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  policyDone++;
+  if(policyDone===POLICY_DATA.length){document.getElementById('policyFb').className='feedback show good';document.getElementById('policyFb').innerHTML='<strong>✓ Policy review done!</strong> All 3 policies need updates: HSM mandate, mTLS + short tokens + signing + rate limits, and microsegmentation.';document.getElementById('s5next').style.display='inline-flex';}
+}
+
+// ── QUIZ ──────────────────────────────────────────────────────────────────
+const QUIZ=[
+  {q:"Which statement describes a High-severity gap from our Mastercard gap analysis?",opts:["Cardholder name alone stored in a marketing tool","Plaintext PAN appearing in batch log files","An expired TLS certificate on a test server","Unused user accounts disabled after 120 days"],ans:1,exp:"Plaintext PAN anywhere is a direct PCI DSS violation — it was called out as High severity under Req 3.4."},
+  {q:"A risk has Medium likelihood and High impact. Per our matrix, what is the rating?",opts:["Low","Medium","High","Critical"],ans:2,exp:"Medium × High = High. That is how R2 was scored — medium probability but catastrophic impact means it is a High-rated risk."},
+  {q:"What is the single PCI DSS requirement most directly addressed by an HSM?",opts:["Req 1 — Network Security","Req 3.7 — Key management storage","Req 9 — Physical access","Req 12 — Information security policy"],ans:1,exp:"Req 3.7 covers cryptographic key management. HSMs are the PCI-approved mechanism for CHD key generation, storage, and use."},
+  {q:"Why is server-side TLS alone insufficient for CDE API authentication?",opts:["TLS 1.2 is too slow","It does not authenticate the client; any caller with a bearer token or API key can connect","TLS 1.2 is prohibited by PCI DSS","It works only for HTTP/2"],ans:1,exp:"Server-only TLS authenticates the server to the client, not the other way around. mTLS authenticates BOTH sides — which is why it closes R2."},
+  {q:"Which control BEST defends against a replayed CDE API request?",opts:["Longer TLS keys","HMAC request signing with a nonce or timestamp","Bigger bearer tokens","A second firewall"],ans:1,exp:"HMAC signing with a nonce makes every request unique. Replayed requests fail signature check and are dropped."},
+  {q:"Tokenization reduces PCI scope for a downstream system only when...",opts:["The system encrypts the token at rest","The system cannot de-tokenize back to the real PAN","The system runs on Linux","The system is inside VLAN 10"],ans:1,exp:"If a system can de-tokenize (call the vault to get real PAN), it still effectively handles CHD — and stays in scope."},
+  {q:"Per our policy review, which is required to make the API Security Standard compliant?",opts:["TLS 1.0 support","mTLS, short-lived tokens (≤15 min), request signing, and rate limiting","WAF rules only","Block all external traffic"],ans:1,exp:"The current standard mandates TLS 1.2 + OAuth2 only. Compliance requires the full stack: mTLS, short-lived tokens, request signing, rate limiting."},
+  {q:"Which of these is NOT part of a compliant key lifecycle?",opts:["Generation inside an HSM","Use with dual control + split knowledge","Indefinite retention without rotation","Logged destruction at retirement"],ans:2,exp:"Indefinite retention is exactly what R4 flagged. Data keys need ≤12-month rotation; keeping a key forever is a direct compliance gap."},
+  {q:"Which risk in our register is Medium-rated and owned by the Network Security Lead?",opts:["R1 — Weak encryption","R2 — API mTLS gap","R4 — Keys outside HSM","R5 — Weak east-west segmentation"],ans:3,exp:"R5 is Medium × Medium, owned by the Network Security Lead. Remediation is microsegmentation per PCI DSS 1.2.1 on a 180-day timeline."},
+  {q:"According to the remediation plan, which risks are P1/High and must remediate within 60–90 days?",opts:["R3 and R5","R1, R2, and R4","R1 and R3","All 5 risks"],ans:1,exp:"R1 (encryption), R2 (API mTLS), R4 (HSM + rotation) are High-rated and P1. R3 and R5 are Medium and P2 with longer timelines."},
+];
+let qIdx=0,qScore=0,qAnswered=false;
+function renderQ(){
+  if(qIdx>=QUIZ.length){showQuizDone();return;}
+  const q=QUIZ[qIdx];qAnswered=false;
+  document.getElementById('qNum').textContent='QUESTION '+(qIdx+1);
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('qLabel').textContent='Question '+(qIdx+1)+' of '+QUIZ.length;
+  document.getElementById('qBar').style.width=((qIdx+1)/QUIZ.length*100)+'%';
+  document.getElementById('qScore').textContent='Score: '+qScore;
+  document.getElementById('qFb').classList.remove('show');
+  document.getElementById('qNext').style.display='none';
+  const letters=['A','B','C','D'];
+  document.getElementById('qOptions').innerHTML=q.opts.map((o,i)=>`<div class="opt" onclick="answerQ(${i})"><div class="opt-letter">${letters[i]}</div>${o}</div>`).join('');
+}
+function answerQ(i){
+  if(qAnswered)return;qAnswered=true;
+  const q=QUIZ[qIdx];const correct=i===q.ans;
+  document.querySelectorAll('.opt').forEach((el,j)=>{el.style.pointerEvents='none';if(j===i)el.classList.add(correct?'opt-correct':'opt-wrong');if(j===q.ans)el.classList.add('opt-correct');});
+  if(correct)qScore++;
+  const fb=document.getElementById('qFb');fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+q.exp;
+  document.getElementById('qNext').style.display='inline-flex';
+  document.getElementById('qNext').textContent=qIdx<QUIZ.length-1?'Next Question →':'See Results →';
+}
+function nextQ(){qIdx++;renderQ();}
+function showQuizDone(){
+  document.getElementById('quizMain').style.display='none';
+  document.getElementById('quizDone').style.display='block';
+  const pct=Math.round(qScore/QUIZ.length*100);
+  document.getElementById('qFinalScore').textContent=qScore+'/'+QUIZ.length;
+  document.getElementById('qFinalTime').textContent=getTime();
+  document.getElementById('qFinalPct').textContent=pct+'%';
+  let title,sub;
+  if(pct>=90){title='Outstanding! 🎉';sub='You just ran a real gap analysis and risk assessment. Your ROC would sparkle.';}
+  else if(pct>=70){title='Solid Risk Work 👍';sub='Strong grasp. Review missed answers — the Risk Register is your cheat sheet.';}
+  else if(pct>=50){title='Good Effort 📚';sub='Revisit the missions and try the quiz again.';}
+  else{title='Keep Going 💪';sub='Glossary + Risk Register + rewind. You will get there.';}
+  document.getElementById('qDoneTitle').textContent=title;
+  document.getElementById('qDoneSub').textContent=sub;
+}
+
+// ── ACTIVITY 7: REMEDIATION ──────────────────────────────────────────────
+const REM_ACTIONS=[
+  {id:'R1',priority:'P1',timeline:'90 days',owner:'Data Protection Lead',action:'Migrate all CHD at rest to AES-256 via TDE; scrub plaintext PAN from logs; verify with data-discovery scans.'},
+  {id:'R2',priority:'P1',timeline:'60 days',owner:'API Platform Lead',action:'Enforce mTLS on all CDE APIs; rotate certs via internal PKI; short-lived OAuth2 tokens, request signing, and rate limiting.'},
+  {id:'R3',priority:'P2',timeline:'120 days',owner:'Tokenization Product Owner',action:'Extend tokenization vault to all batch/reconciliation; add token-to-PAN audit log with monthly reconciliation; retire direct PAN refs.'},
+  {id:'R4',priority:'P1',timeline:'90 days',owner:'Key Management Lead',action:'Move all CHD keys into FIPS 140-2 L3 HSMs; automate 12-month rotation for data keys, 3-year for RSA 2048+ signing keys; document dual control.'},
+  {id:'R5',priority:'P2',timeline:'180 days',owner:'Network Security Lead',action:'Deploy microsegmentation between CDE and corporate; remove bridging services; quarterly segmentation pentests per PCI DSS 11.4.5.'},
+];
+function buildRemediationOverview(){
+  const c=document.getElementById('remediationOverview');if(!c)return;
+  c.innerHTML=REM_ACTIONS.map(r=>`<div class="risk-item"><div class="risk-id ${r.priority==='P1'?'high':'med'}">${r.id}</div><div style="flex:1"><div class="risk-name">${r.action}</div><div class="risk-meta" style="margin-top:6px;"><span class="${r.priority==='P1'?'sev-high':'sev-med'}">${r.priority}</span><span>${r.timeline}</span><span>👤 ${r.owner}</span></div></div></div>`).join('');
+}
+const PRIORITY_DATA=[
+  {id:'R1',desc:'Weak encryption + plaintext PAN in logs',ans:'P1'},
+  {id:'R2',desc:'CDE APIs without mTLS',ans:'P1'},
+  {id:'R3',desc:'Legacy batch PAN refs',ans:'P2'},
+  {id:'R4',desc:'Keys outside HSM, no rotation',ans:'P1'},
+  {id:'R5',desc:'Weak east-west segmentation',ans:'P2'},
+];
+let priorityDone=0;
+function buildPriority(){
+  const c=document.getElementById('priorityContainer');c.innerHTML='';
+  PRIORITY_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:9px;border:2px solid var(--border);">
+      <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:8px;">${item.id}: ${item.desc}</div>
+      <div class="role-opts" id="pr${i}">
+        <div class="role-btn" onclick="checkPriority(${i},'P1')">🔴 P1 — High (≤90 days)</div>
+        <div class="role-btn" onclick="checkPriority(${i},'P2')">🟡 P2 — Medium (120–180 days)</div>
+      </div>
+      <div class="feedback" id="prf${i}"></div>
+    </div>`;
+  });
+}
+function checkPriority(i,pick){
+  const item=PRIORITY_DATA[i];const correct=pick===item.ans;
+  document.querySelectorAll(`#pr${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  const btns=document.querySelectorAll(`#pr${i} .role-btn`);
+  const pickIdx=pick==='P1'?0:1;const ansIdx=item.ans==='P1'?0:1;
+  btns[pickIdx].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)btns[ansIdx].className='role-btn correct';
+  const fb=document.getElementById('prf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.id+' is <strong>'+item.ans+'</strong>';
+  priorityDone++;
+  if(priorityDone===PRIORITY_DATA.length){document.getElementById('priorityFb').className='feedback show good';document.getElementById('priorityFb').innerHTML='<strong>✓ All priorities assigned!</strong> R1, R2, R4 = P1 (High). R3, R5 = P2 (Medium).';document.getElementById('rem7b').style.display='block';buildRemAction();}
+}
+
+// ── ACTIVITY 7b: REMEDIATION ACTION MATCH ─────────────────────────────────
+const REM_MATCH=[
+  {id:'R1',opts:['Replace TLS certs on all APIs','Migrate CHD at rest to AES-256 via TDE and scrub plaintext PAN from logs','Add a second firewall around the DMZ','Rotate all API keys'],ans:1},
+  {id:'R2',opts:['Enforce mTLS, short-lived OAuth2 tokens, request signing, and rate limiting on CDE APIs','Tokenize all cardholder data','Install antivirus on every microservice','Retire the API gateway'],ans:0},
+  {id:'R4',opts:['Rewrite the IR runbook','Move all CHD keys into FIPS 140-2 L3 HSMs and automate 12-month rotation','Outsource key management to the DBAs','Switch all encryption to 3DES'],ans:1},
+  {id:'R5',opts:['Deploy microsegmentation between CDE and corporate with allowlists and quarterly pentests','Buy a bigger firewall','Upgrade every server to the latest OS','Rotate database passwords'],ans:0},
+];
+let remActionDone=0;
+function buildRemAction(){
+  const c=document.getElementById('remActionContainer');c.innerHTML='';
+  REM_MATCH.forEach((item,i)=>{
+    c.innerHTML+=`<div style="background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:10px;border:2px solid var(--border);">
+      <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:10px;">What is the right remediation for <span style="color:var(--red)">${item.id}</span>?</div>
+      <div style="display:flex;flex-direction:column;gap:7px;" id="ra${i}">${item.opts.map((o,j)=>`<div class="match-opt" style="white-space:normal;text-align:left;" onclick="checkRemAction(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="raf${i}"></div>
+    </div>`;
+  });
+}
+function checkRemAction(i,j){
+  const item=REM_MATCH[i];const correct=j===item.ans;
+  document.querySelectorAll(`#ra${i} .match-opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#ra${i} .match-opt`)[j].className='match-opt '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#ra${i} .match-opt`)[item.ans].className='match-opt correct';
+  const fb=document.getElementById('raf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=correct?'<strong>✓ Correct!</strong>':'<strong>Not quite.</strong> '+item.opts[item.ans];
+  remActionDone++;
+  if(remActionDone===REM_MATCH.length){document.getElementById('remActionFb').className='feedback show good';document.getElementById('remActionFb').innerHTML='<strong>✓ Remediation plan locked.</strong> Every risk now has an action, priority, timeline, and owner.';document.getElementById('s7next').style.display='inline-flex';}
+}
+
+// ── RESTART ───────────────────────────────────────────────────────────────
+function restartAll(){
+  gapCorrect=0;gapDrag=null;gapTfDone=0;raterDone=0;ownerDone=0;
+  keyPath=[];keyDone=false;cryptoMatchDone=0;apiSceneDone=0;apiMatchDone=0;
+  tokDone=0;policyDone=0;qIdx=0;qScore=0;qAnswered=false;
+  priorityDone=0;remActionDone=0;
+  Object.keys(raterPick).forEach(k=>delete raterPick[k]);
+  timerStart=Date.now();
+  document.getElementById('quizMain').style.display='block';
+  document.getElementById('quizDone').style.display='none';
+  ['gap1b','risk2b','crypto3b','api4b','tok5b','rem7b'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  buildGap();buildRiskRater();buildApiActivity();buildTok();renderQ();buildPriority();buildRemediationOverview();
+  resetKeyStages();
+  goScreen(0);
+}
+
+// ── SKIP BUTTONS ──────────────────────────────────────────────────────────
+function addSkipButtons(){
+  for(let i=1;i<=7;i++){
+    const screen=document.getElementById('screen'+i);if(!screen)continue;
+    const header=screen.querySelector('.mission-header');if(!header)continue;
+    const btn=document.createElement('button');btn.className='skip-btn';btn.innerHTML='⏭ Skip';btn.title='Skip this mission';
+    (function(n){btn.onclick=function(){goScreen(n+1);};})(i);
+    header.appendChild(btn);
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+buildGlossary();
+buildGap();
+buildRiskRater();
+buildApiActivity();
+buildTok();
+renderQ();
+buildPriority();
+buildRemediationOverview();
+addSkipButtons();
+</script>
+</body>
+</html>
